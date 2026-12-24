@@ -1,0 +1,2514 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+  <title>Salah Arabic Trainer</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            arabic: ['"Amiri"', '"Scheherazade New"', '"Traditional Arabic"', 'serif']
+          }
+        }
+      }
+    };
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      width: 100%;
+      max-width: 100%;
+      overflow-x: hidden;
+      margin: 0;
+      padding: 0;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .app-container {
+      width: 100%;
+      max-width: 860px;
+      margin: 0 auto;
+      padding: clamp(10px, 3vw, 24px);
+    }
+
+    .arabic-text {
+      font-family: 'Amiri', 'Traditional Arabic', serif;
+      direction: rtl;
+      unicode-bidi: isolate;
+      line-height: 1.9;
+    }
+
+    .arabic-hero {
+      font-size: clamp(2rem, 8vw, 3.25rem);
+      line-height: 1.8;
+    }
+
+    .arabic-tile {
+      font-size: clamp(1.25rem, 4.5vw, 1.65rem);
+      line-height: 1.7;
+    }
+
+    .wrap-anywhere {
+      overflow-wrap: anywhere;
+      word-break: break-word;
+    }
+
+    .tap-target {
+      min-height: 44px;
+    }
+
+    .responsive-grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+      gap: 0.75rem;
+    }
+
+    .responsive-grid-4 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 110px), 1fr));
+      gap: 0.5rem;
+    }
+
+    .responsive-grid-kpi {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr));
+      gap: 0.75rem;
+    }
+
+    @keyframes inspectorSlideIn {
+      from {
+        opacity: 0;
+        transform: translateY(-6px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .inspector-panel {
+      animation: inspectorSlideIn 0.2s ease-out;
+    }
+
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(100, 116, 139, 0.35);
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 transition-colors duration-200 min-h-screen">
+
+  <div class="app-container flex flex-col gap-4 pb-12">
+    <!-- Storage Warning Banner (shown only if localStorage is blocked or full) -->
+    <div id="storageWarningBanner" class="hidden rounded-2xl border border-amber-300 bg-amber-50 text-amber-900 dark:border-amber-700 dark:bg-amber-950/70 dark:text-amber-200 px-4 py-3 text-xs sm:text-sm shadow-sm flex items-start justify-between gap-3">
+      <div class="min-w-0">
+        <p class="font-bold">Progress is not being saved to this browser</p>
+        <p id="storageWarningDetail" class="mt-0.5 text-xs opacity-90 wrap-anywhere">
+          Your browser blocked local storage (common in Safari embeds or Private Browsing). Progress is kept in memory for this session only—use <strong>Decks → Export Progress (JSON)</strong> to save it.
+        </p>
+      </div>
+      <button id="dismissStorageBannerBtn" type="button" class="tap-target w-8 h-8 rounded-lg border border-amber-300 dark:border-amber-700 bg-white/70 dark:bg-amber-900/50 text-amber-900 dark:text-amber-100 flex items-center justify-center shrink-0 text-xs font-bold" aria-label="Dismiss storage warning">
+        ✕
+      </button>
+    </div>
+
+    <!-- Header -->
+    <header class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3 sm:p-4 shadow-sm flex flex-col gap-3">
+      <div class="flex items-center justify-between gap-2 flex-wrap">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center font-bold text-lg shrink-0 shadow-sm font-arabic">
+            ص
+          </div>
+          <div class="min-w-0">
+            <h1 class="text-sm sm:text-base font-bold text-slate-900 dark:text-white leading-tight truncate">
+              Salah Arabic Trainer
+            </h1>
+            <p class="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 leading-tight truncate">
+              Word-by-word Salah vocabulary · Auto stop-based pause
+            </p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 shrink-0">
+          <span id="headerDueBadge" class="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800">
+            0 due
+          </span>
+          <button
+            id="themeToggleBtn"
+            type="button"
+            class="tap-target px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold flex items-center gap-1.5 transition"
+            aria-label="Toggle light or dark theme"
+          >
+            <span id="themeIcon">🌙</span>
+            <span id="themeLabel">Dark</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Navigation Tabs (Decks, Explorer, Flash Cards, My Words, Quiz, About) -->
+      <nav aria-label="Main navigation" class="flex flex-wrap gap-1.5 w-full pt-1 border-t border-slate-100 dark:border-slate-800">
+        <button data-tab="decks" type="button" class="nav-tab tap-target flex-1 min-w-[64px] px-2.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition">
+          Decks
+        </button>
+        <button data-tab="explorer" type="button" class="nav-tab tap-target flex-1 min-w-[70px] px-2.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition">
+          Explorer
+        </button>
+        <button data-tab="study" type="button" class="nav-tab tap-target flex-1 min-w-[84px] px-2.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition">
+          Flash Cards
+        </button>
+        <button data-tab="mywords" type="button" class="nav-tab tap-target flex-1 min-w-[80px] px-2.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition">
+          My Words
+        </button>
+        <button data-tab="quiz" type="button" class="nav-tab tap-target flex-1 min-w-[56px] px-2.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition">
+          Quiz
+        </button>
+        <button data-tab="about" type="button" class="nav-tab tap-target flex-1 min-w-[60px] px-2.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition">
+          About
+        </button>
+      </nav>
+    </header>
+
+    <!-- Main Dynamic View -->
+    <main id="appMain" class="w-full flex flex-col gap-4"></main>
+  </div>
+
+  <!-- Hidden file input for JSON import -->
+  <input id="importJsonInput" type="file" accept=".json,application/json" class="hidden" />
+
+  <script>
+    (function () {
+      'use strict';
+
+      const STORAGE_KEY = 'hanafi_salah_trainer_v1';
+
+      // ============================================================
+      // SAFE STORAGE HELPER (localStorage -> window.name -> memory)
+      // ============================================================
+      const memoryStorage = {};
+      let storageAvailable = true;
+      let storageErrorReason = '';
+      let storageBannerDismissed = false;
+      const WINDOW_NAME_PREFIX = '__SALAH_TRAINER_STATE__:';
+
+      function readWindowNameStorage(key) {
+        try {
+          if (typeof window === 'undefined' || !window.name) return null;
+          if (!window.name.startsWith(WINDOW_NAME_PREFIX)) return null;
+          const payload = JSON.parse(window.name.slice(WINDOW_NAME_PREFIX.length));
+          if (payload && typeof payload === 'object' && Object.prototype.hasOwnProperty.call(payload, key)) {
+            return payload[key];
+          }
+        } catch (err) {
+          // ignore malformed window.name
+        }
+        return null;
+      }
+
+      function writeWindowNameStorage(key, value) {
+        try {
+          if (typeof window === 'undefined') return false;
+          let payload = {};
+          if (window.name && window.name.startsWith(WINDOW_NAME_PREFIX)) {
+            try {
+              payload = JSON.parse(window.name.slice(WINDOW_NAME_PREFIX.length)) || {};
+            } catch (e) {
+              payload = {};
+            }
+          }
+          payload[key] = value;
+          window.name = WINDOW_NAME_PREFIX + JSON.stringify(payload);
+          return true;
+        } catch (err) {
+          return false;
+        }
+      }
+
+      function checkStorageAvailability() {
+        try {
+          if (typeof window === 'undefined' || !window.localStorage) {
+            storageAvailable = false;
+            storageErrorReason = 'localStorage is not available in this environment.';
+            return false;
+          }
+          const testKey = '__salah_storage_test__';
+          window.localStorage.setItem(testKey, '1');
+          window.localStorage.removeItem(testKey);
+          storageAvailable = true;
+          storageErrorReason = '';
+          return true;
+        } catch (err) {
+          storageAvailable = false;
+          storageErrorReason = (err && err.name) ? err.name : 'StorageError';
+          return false;
+        }
+      }
+
+      function updateStorageBanner() {
+        const banner = document.getElementById('storageWarningBanner');
+        const detail = document.getElementById('storageWarningDetail');
+        if (!banner) return;
+        if (!storageAvailable && !storageBannerDismissed) {
+          if (detail) {
+            const reasonText = storageErrorReason ? ` (${storageErrorReason})` : '';
+            detail.innerHTML = `Your browser blocked local storage${escapeHtml(reasonText)}—common in Safari cross-site embeds or Private Browsing. Using tab-session fallback for reloads; use <strong>Decks → Export Progress (JSON)</strong> to keep a permanent backup.`;
+          }
+          banner.classList.remove('hidden');
+        } else {
+          banner.classList.add('hidden');
+        }
+      }
+
+      function safeStorageGet(key) {
+        if (storageAvailable) {
+          try {
+            const val = window.localStorage.getItem(key);
+            if (val !== null) return val;
+          } catch (err) {
+            storageAvailable = false;
+            storageErrorReason = (err && err.name) ? err.name : 'SecurityError';
+            updateStorageBanner();
+          }
+        }
+        const wnVal = readWindowNameStorage(key);
+        if (wnVal !== null) return wnVal;
+        return Object.prototype.hasOwnProperty.call(memoryStorage, key) ? memoryStorage[key] : null;
+      }
+
+      function safeStorageSet(key, value) {
+        memoryStorage[key] = value;
+        writeWindowNameStorage(key, value);
+        if (storageAvailable) {
+          try {
+            window.localStorage.setItem(key, value);
+            return true;
+          } catch (err) {
+            storageAvailable = false;
+            storageErrorReason = (err && err.name) ? err.name : 'QuotaExceededError';
+            updateStorageBanner();
+            return false;
+          }
+        }
+        return false;
+      }
+
+      const defaultState = {
+        theme: 'light',
+        activeTab: 'decks',
+        activeDeckId: 'thana',
+        cards: {},
+        streak: 0,
+        lastStudyDate: null,
+        totalReviews: 0,
+        totalCorrectReviews: 0
+      };
+
+      // ============================================================
+      // CURRICULUM DATA (Salah Order, Unique IDs, Classic + Pause)
+      // ============================================================
+      const DECKS = [
+        {
+          id: 'thana',
+          category: 'salah',
+          title: '1. Thana (Subhanaka)',
+          arabicTitle: 'الثناء',
+          description: 'Opening glorification recited silently after the first takbīr.',
+          phrases: [
+            {
+              id: 't1',
+              arabic: 'سُبْحَانَكَ اللَّهُمَّ وَبِحَمْدِكَ',
+              translation: 'Glory be to You, O Allah, and with Your praise.',
+              words: [
+                { id: 't1_1', arabic: 'سُبْحَانَكَ', translit: 'subḥānaka', pausalTranslit: 'subḥānak', pausalArabic: 'سُبْحَانْ', literal: 'Your perfection', meaning: 'Glory / Far above imperfection are You', root: 'س ب ح', parts: 'سُبْحَانَ + كَ (Your)', role: 'Verbal Noun + Pronoun', note: 'Full form keeps the accusative/adverbial ending + attached -ka; pause drops -a.' },
+                { id: 't1_2', arabic: 'اللَّهُمَّ', translit: 'Allāhumma', pausalTranslit: 'Allāhum', pausalArabic: 'اللَّهُمْ', literal: 'O Allah', meaning: 'O Allah', root: 'أ ل ه', parts: 'اللَّه + مَّ (vocative)', role: 'Vocative Noun', note: 'The doubled مَّ replaces the vocative particle يَا ("O").' },
+                { id: 't1_3', arabic: 'وَبِحَمْدِكَ', translit: 'wa-bi-ḥamdika', pausalTranslit: 'wa-bi-ḥamdik', pausalArabic: 'وَبِحَمْدْ', literal: 'and with Your praise', meaning: 'And praise be to You', root: 'ح م د', parts: 'وَ + بِـ + حَمْدِ + كَ', role: 'Conjunction + Prep + Noun', note: 'Genitive -i after بِـ; attached -ka stays in continuous speech.' }
+              ]
+            },
+            {
+              id: 't2',
+              arabic: 'وَتَبَارَكَ اسْمُكَ وَتَعَالَىٰ جَدُّكَ وَلَا إِلَٰهَ غَيْرُكَ',
+              translation: 'Blessed is Your name, exalted is Your majesty, and there is no deity besides You.',
+              words: [
+                { id: 't2_1', arabic: 'وَتَبَارَكَ', translit: 'wa-tabāraka', pausalTranslit: 'wa-tabārak', pausalArabic: 'وَتَبَارَكْ', literal: 'and is blessed', meaning: 'Blessed is', root: 'ب ر ك', parts: 'وَ + تَبَارَكَ (Form VI)', role: 'Past Verb', note: 'Final -a is the 3ms perfective ending; pause takes sukūn.' },
+                { id: 't2_2', arabic: 'اسْمُكَ', translit: 'ismuka', pausalTranslit: 'ismuk', pausalArabic: 'اسْمْ', literal: 'Your name', meaning: 'Your name', root: 'س م و', parts: 'اسْم + كَ (Your)', role: 'Noun + Pronoun', note: 'Nominative -u before attached -ka.' },
+                { id: 't2_3', arabic: 'وَتَعَالَىٰ', translit: 'wa-taʿālā', pausalTranslit: 'wa-taʿālā', pausalArabic: 'وَتَعَالَىٰ', literal: 'and is exalted', meaning: 'And exalted is', root: 'ع ل و', parts: 'وَ + تَعَالَىٰ (Form VI)', role: 'Past Verb', note: 'Defective verb ending in alif maqṣūrah (unchanged in pause).' },
+                { id: 't2_4', arabic: 'جَدُّكَ', translit: 'jadduka', pausalTranslit: 'jadduk', pausalArabic: 'جَدّْ', literal: 'Your majesty', meaning: 'Your majesty / greatness', root: 'ج د د', parts: 'جَدّ + كَ (Your)', role: 'Noun + Pronoun', note: 'Nominative -u as subject of تَعَالَىٰ.' },
+                { id: 't2_5', arabic: 'وَلَا', translit: 'wa-lā', pausalTranslit: 'wa-lā', pausalArabic: 'وَلَا', literal: 'and no', meaning: 'And there is no', root: '—', parts: 'وَ + لَا (negation)', role: 'Conjunction + Particle', note: 'Invariable negation particle.' },
+                { id: 't2_6', arabic: 'إِلَٰهَ', translit: 'ilāha', pausalTranslit: 'ilāh', pausalArabic: 'إِلَٰهْ', literal: 'deity', meaning: 'Deity worthy of worship', root: 'أ ل ه', parts: 'إِلَٰه', role: 'Noun', note: 'Categorical لَا takes -a in full recitation; pause drops to ilāh.' },
+                { id: 't2_7', arabic: 'غَيْرُكَ', translit: 'ghayruka', pausalTranslit: 'ghayruk', pausalArabic: 'غَيْرْ', literal: 'other than You', meaning: 'Besides You', root: 'غ ي ر', parts: 'غَيْر + كَ (You)', role: 'Exception Noun + Pronoun', note: 'Nominative -u in full form; pause drops to ghayruk.' }
+              ]
+            }
+          ]
+        },
+        {
+          id: 'taawudh_tasmiyah',
+          category: 'salah',
+          title: '2. Taʿāwudh & Tasmiyah',
+          arabicTitle: 'التعوذ والتسمية',
+          description: 'Seeking refuge from Shayṭān and opening in Allah’s name before Al-Fātiḥah.',
+          phrases: [
+            {
+              id: 'tt1',
+              arabic: 'أَعُوذُ بِاللَّهِ مِنَ الشَّيْطَانِ الرَّجِيمِ',
+              translation: 'I seek refuge in Allah from Satan, the accursed/outcast.',
+              words: [
+                { id: 'tt1_1', arabic: 'أَعُوذُ', translit: 'aʿūdhu', pausalTranslit: 'aʿūdh', pausalArabic: 'أَعُوذْ', literal: 'I seek refuge', meaning: 'I seek refuge', root: 'ع و ذ', parts: 'أَ (I) + عُوذُ', role: 'Present Verb', note: 'Indicative -u ending; pausal form drops the final vowel.' },
+                { id: 'tt1_2', arabic: 'بِاللَّهِ', translit: 'billāhi', pausalTranslit: 'billāh', pausalArabic: 'بِاللَّهْ', literal: 'in/with Allah', meaning: 'In Allah', root: 'أ ل ه', parts: 'بِـ + اللَّه', role: 'Preposition + Noun', note: 'Genitive -i after بِـ.' },
+                { id: 'tt1_3', arabic: 'مِنَ', translit: 'mina', pausalTranslit: 'min', pausalArabic: 'مِنْ', literal: 'from', meaning: 'From', root: '—', parts: 'مِنْ + linking vowel', role: 'Preposition', note: 'Gets a helping -a before the consonant cluster in الشَّيْطَانِ.' },
+                { id: 'tt1_4', arabic: 'الشَّيْطَانِ', translit: 'ash-shayṭāni', pausalTranslit: 'ash-shayṭān', pausalArabic: 'الشَّيْطَانْ', literal: 'the Satan', meaning: 'Satan / adversary', root: 'ش ط ن', parts: 'ال + شَيْطَان', role: 'Noun (Majrur)', note: 'Genitive -i in continuous speech; pausal form is ash-shayṭān.' },
+                { id: 'tt1_5', arabic: 'الرَّجِيمِ', translit: 'ar-rajīmi', pausalTranslit: 'ar-rajīm', pausalArabic: 'الرَّجِيمْ', literal: 'the stoned/outcast', meaning: 'The accursed / rejected', root: 'ر ج م', parts: 'ال + رَجِيم', role: 'Adjective', note: 'Genitive -i matching الشَّيْطَانِ; pause is ar-rajīm.' }
+              ]
+            },
+            {
+              id: 'tt2',
+              arabic: 'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ',
+              translation: 'In the name of Allah, the Most Compassionate, the Most Merciful.',
+              words: [
+                { id: 'tt2_1', arabic: 'بِسْمِ', translit: 'bismi', pausalTranslit: 'bism', pausalArabic: 'بِسْمْ', literal: 'in [the] name', meaning: 'In the name', root: 'س م و', parts: 'بِ (in) + اسْمِ (name)', role: 'Preposition + Noun', note: 'Genitive -i after بِـ; pausal form drops -i.' },
+                { id: 'tt2_2', arabic: 'اللَّهِ', translit: 'Allāhi', pausalTranslit: 'Allāh', pausalArabic: 'اللَّهْ', literal: 'of Allah', meaning: 'Allah (God)', root: 'أ ل ه', parts: 'ال + إِلَٰه', role: 'Proper Noun (Majrur)', note: 'Genitive -i in iḍāfah; pausal form is Allāh.' },
+                { id: 'tt2_3', arabic: 'الرَّحْمَٰنِ', translit: 'ar-Raḥmāni', pausalTranslit: 'ar-Raḥmān', pausalArabic: 'الرَّحْمَٰنْ', literal: 'the Most Compassionate', meaning: 'The Most Compassionate', root: 'ر ح م', parts: 'ال + رَحْمَٰن', role: 'Adjective (Intensive)', note: 'Genitive -i; pausal form is ar-Raḥmān.' },
+                { id: 'tt2_4', arabic: 'الرَّحِيمِ', translit: 'ar-Raḥīmi', pausalTranslit: 'ar-Raḥīm', pausalArabic: 'الرَّحِيمْ', literal: 'the Most Merciful', meaning: 'The Most Merciful', root: 'ر ح م', parts: 'ال + رَحِيم', role: 'Adjective (Permanent)', note: 'Genitive -i; pausal form is ar-Raḥīm.' }
+              ]
+            }
+          ]
+        },
+        {
+          id: 'fatihah',
+          category: 'salah',
+          title: '3. Al-Fatihah',
+          arabicTitle: 'سورة الفاتحة',
+          description: 'Opening chapter recited in every rakʿah of salah (all 7 āyāt).',
+          phrases: [
+            {
+              id: 'f1',
+              arabic: 'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ',
+              translation: 'In the name of Allah, the Most Compassionate, the Most Merciful.',
+              words: [
+                { id: 'f1_1', arabic: 'بِسْمِ', translit: 'bismi', pausalTranslit: 'bism', pausalArabic: 'بِسْمْ', literal: 'in [the] name', meaning: 'In the name', root: 'س م و', parts: 'بِ + اسْمِ', role: 'Preposition + Noun', note: 'Genitive -i after بِـ.' },
+                { id: 'f1_2', arabic: 'اللَّهِ', translit: 'Allāhi', pausalTranslit: 'Allāh', pausalArabic: 'اللَّهْ', literal: 'of Allah', meaning: 'Allah (God)', root: 'أ ل ه', parts: 'ال + إِلَٰه', role: 'Proper Noun (Majrur)', note: 'Genitive -i in iḍāfah.' },
+                { id: 'f1_3', arabic: 'الرَّحْمَٰنِ', translit: 'ar-Raḥmāni', pausalTranslit: 'ar-Raḥmān', pausalArabic: 'الرَّحْمَٰنْ', literal: 'the Most Compassionate', meaning: 'The Most Compassionate', root: 'ر ح م', parts: 'ال + رَحْمَٰن', role: 'Adjective (Intensive)', note: 'Genitive -i; pause is ar-Raḥmān.' },
+                { id: 'f1_4', arabic: 'الرَّحِيمِ', translit: 'ar-Raḥīmi', pausalTranslit: 'ar-Raḥīm', pausalArabic: 'الرَّحِيمْ', literal: 'the Most Merciful', meaning: 'The Most Merciful', root: 'ر ح م', parts: 'ال + رَحِيم', role: 'Adjective (Permanent)', note: 'Genitive -i; pause is ar-Raḥīm.' }
+              ]
+            },
+            {
+              id: 'f2',
+              arabic: 'الْحَمْدُ لِلَّهِ رَبِّ الْعَالَمِينَ',
+              translation: 'All praise and gratitude belong to Allah, Lord of all worlds.',
+              words: [
+                { id: 'f2_1', arabic: 'الْحَمْدُ', translit: 'al-ḥamdu', pausalTranslit: 'al-ḥamd', pausalArabic: 'الْحَمْدْ', literal: 'the praise', meaning: 'All praise & gratitude', root: 'ح م د', parts: 'ال + حَمْد', role: 'Noun (Subject)', note: 'Nominative -u in full recitation; pause is al-ḥamd.' },
+                { id: 'f2_2', arabic: 'لِلَّهِ', translit: 'lillāhi', pausalTranslit: 'lillāh', pausalArabic: 'لِلَّهْ', literal: 'for/to Allah', meaning: 'Belongs to Allah', root: 'أ ل ه', parts: 'لِـ + اللَّه', role: 'Preposition + Noun', note: 'Genitive -i after لِـ.' },
+                { id: 'f2_3', arabic: 'رَبِّ', translit: 'rabbi', pausalTranslit: 'rabb', pausalArabic: 'رَبّْ', literal: 'Lord', meaning: 'Lord & Sustainer', root: 'ر ب ب', parts: 'رَبّ', role: 'Noun (Apposition)', note: 'Genitive -i following اللَّهِ; pause is rabb.' },
+                { id: 'f2_4', arabic: 'الْعَالَمِينَ', translit: 'al-ʿālamīna', pausalTranslit: 'al-ʿālamīn', pausalArabic: 'الْعَالَمِينْ', literal: 'the worlds', meaning: 'All worlds / creation', root: 'ع ل م', parts: 'ال + عَالَم + ينَ', role: 'Plural Noun', note: 'Sound masculine plural oblique -īna; pause is al-ʿālamīn.' }
+              ]
+            },
+            {
+              id: 'f3',
+              arabic: 'الرَّحْمَٰنِ الرَّحِيمِ',
+              translation: 'The Most Compassionate, the Most Merciful.',
+              words: [
+                { id: 'f3_1', arabic: 'الرَّحْمَٰنِ', translit: 'ar-Raḥmāni', pausalTranslit: 'ar-Raḥmān', pausalArabic: 'الرَّحْمَٰنْ', literal: 'the Most Compassionate', meaning: 'The Most Compassionate', root: 'ر ح م', parts: 'ال + رَحْمَٰن', role: 'Adjective (Intensive)', note: 'Repeated verse in Al-Fātiḥah.' },
+                { id: 'f3_2', arabic: 'الرَّحِيمِ', translit: 'ar-Raḥīmi', pausalTranslit: 'ar-Raḥīm', pausalArabic: 'الرَّحِيمْ', literal: 'the Most Merciful', meaning: 'The Most Merciful', root: 'ر ح م', parts: 'ال + رَحِيم', role: 'Adjective (Permanent)', note: 'Pause at verse end is ar-Raḥīm.' }
+              ]
+            },
+            {
+              id: 'f4',
+              arabic: 'مَالِكِ يَوْمِ الدِّينِ',
+              translation: 'Master of the Day of Judgment.',
+              words: [
+                { id: 'f4_1', arabic: 'مَالِكِ', translit: 'māliki', pausalTranslit: 'mālik', pausalArabic: 'مَالِكْ', literal: 'Master / Owner', meaning: 'Master / Sovereign', root: 'م ل ك', parts: 'مَالِك', role: 'Noun', note: 'Genitive -i; pause is mālik.' },
+                { id: 'f4_2', arabic: 'يَوْمِ', translit: 'yawmi', pausalTranslit: 'yawm', pausalArabic: 'يَوْمْ', literal: 'day', meaning: 'Day', root: 'ي و م', parts: 'يَوْم', role: 'Noun (Iḍāfah)', note: 'Genitive -i; pause is yawm.' },
+                { id: 'f4_3', arabic: 'الدِّينِ', translit: 'ad-dīni', pausalTranslit: 'ad-dīn', pausalArabic: 'الدِّينْ', literal: 'the recompense', meaning: 'Judgment / Recompense', root: 'د ي ن', parts: 'ال + دِين', role: 'Noun (Majrur)', note: 'Genitive -i; pause is ad-dīn.' }
+              ]
+            },
+            {
+              id: 'f5',
+              arabic: 'إِيَّاكَ نَعْبُدُ وَإِيَّاكَ نَسْتَعِينُ',
+              translation: 'You alone we worship, and You alone we ask for help.',
+              words: [
+                { id: 'f5_1', arabic: 'إِيَّاكَ', translit: 'iyyāka', pausalTranslit: 'iyyāk', pausalArabic: 'إِيَّاكْ', literal: 'You alone', meaning: 'You alone', root: '—', parts: 'إِيَّا + كَ', role: 'Pronoun (Emphasis)', note: 'Fronted object pronoun for exclusivity.' },
+                { id: 'f5_2', arabic: 'نَعْبُدُ', translit: 'naʿbudu', pausalTranslit: 'naʿbud', pausalArabic: 'نَعْبُدْ', literal: 'we worship', meaning: 'We worship', root: 'ع ب د', parts: 'نَـ + عْبُدُ', role: 'Present Verb', note: 'Indicative -u; pause is naʿbud.' },
+                { id: 'f5_3', arabic: 'وَإِيَّاكَ', translit: 'wa-iyyāka', pausalTranslit: 'wa-iyyāk', pausalArabic: 'وَإِيَّاكْ', literal: 'and You alone', meaning: 'And You alone', root: '—', parts: 'وَ + إِيَّا + كَ', role: 'Conjunction + Pronoun', note: 'Repeats exclusivity for seeking help.' },
+                { id: 'f5_4', arabic: 'نَسْتَعِينُ', translit: 'nastaʿīnu', pausalTranslit: 'nastaʿīn', pausalArabic: 'نَسْتَعِينْ', literal: 'we seek help', meaning: 'We ask for help', root: 'ع و ن', parts: 'نَـ + سْتَـ + عِينُ', role: 'Verb (Form X)', note: 'Indicative -u; pause is nastaʿīn.' }
+              ]
+            },
+            {
+              id: 'f6',
+              arabic: 'اهْدِنَا الصِّرَاطَ الْمُسْتَقِيمَ',
+              translation: 'Guide us to the straight path.',
+              words: [
+                { id: 'f6_1', arabic: 'اهْدِنَا', translit: 'ihdinā', pausalTranslit: 'ihdinā', pausalArabic: 'اهْدِنَا', literal: 'guide us', meaning: 'Guide us', root: 'ه د ي', parts: 'اهْدِ + نَا', role: 'Imperative Verb + Pronoun', note: 'Imperative + attached -nā.' },
+                { id: 'f6_2', arabic: 'الصِّرَاطَ', translit: 'aṣ-ṣirāṭa', pausalTranslit: 'aṣ-ṣirāṭ', pausalArabic: 'الصِّرَاطْ', literal: 'the path', meaning: 'The path / road', root: 'ص ر ط', parts: 'ال + صِرَاط', role: 'Noun (Object)', note: 'Accusative -a; pause is aṣ-ṣirāṭ.' },
+                { id: 'f6_3', arabic: 'الْمُسْتَقِيمَ', translit: 'al-mustaqīma', pausalTranslit: 'al-mustaqīm', pausalArabic: 'الْمُسْتَقِيمْ', literal: 'the straight', meaning: 'Straight / upright', root: 'ق و م', parts: 'ال + مُسْتَقِيم', role: 'Adjective', note: 'Accusative -a; pause is al-mustaqīm.' }
+              ]
+            },
+            {
+              id: 'f7',
+              arabic: 'صِرَاطَ الَّذِينَ أَنْعَمْتَ عَلَيْهِمْ غَيْرِ الْمَغْضُوبِ عَلَيْهِمْ وَلَا الضَّالِّينَ',
+              translation: 'The path of those upon whom You have bestowed favor, not of those who have evoked anger or of those who are astray.',
+              words: [
+                { id: 'f7_1', arabic: 'صِرَاطَ', translit: 'ṣirāṭa', pausalTranslit: 'ṣirāṭ', pausalArabic: 'صِرَاطْ', literal: 'path', meaning: 'The path', root: 'ص ر ط', parts: 'صِرَاط', role: 'Noun (Apposition)', note: 'Accusative -a; pause is ṣirāṭ.' },
+                { id: 'f7_2', arabic: 'الَّذِينَ', translit: 'alladhīna', pausalTranslit: 'alladhīn', pausalArabic: 'الَّذِينْ', literal: 'those who', meaning: 'Those upon whom', root: '—', parts: 'Relative pronoun', role: 'Relative Pronoun', note: 'Invariable -īna in full form; pause is alladhīn.' },
+                { id: 'f7_3', arabic: 'أَنْعَمْتَ', translit: 'anʿamta', pausalTranslit: 'anʿamt', pausalArabic: 'أَنْعَمْتْ', literal: 'You favored', meaning: 'You bestowed favor', root: 'ن ع م', parts: 'أَنْعَمْ + تَ', role: 'Past Verb + Pronoun', note: '2ms subject -ta; pause is anʿamt.' },
+                { id: 'f7_4', arabic: 'عَلَيْهِمْ', translit: 'ʿalayhim', pausalTranslit: 'ʿalayhim', pausalArabic: 'عَلَيْهِمْ', literal: 'upon them', meaning: 'Upon them', root: 'ع ل و', parts: 'عَلَىٰ + هِمْ', role: 'Preposition + Pronoun', note: 'Attached plural pronoun -him.' },
+                { id: 'f7_5', arabic: 'غَيْرِ', translit: 'ghayri', pausalTranslit: 'ghayr', pausalArabic: 'غَيْرْ', literal: 'other than', meaning: 'Not (of)', root: 'غ ي ر', parts: 'غَيْر', role: 'Noun (Exception)', note: 'Genitive -i; pause is ghayr.' },
+                { id: 'f7_6', arabic: 'الْمَغْضُوبِ', translit: 'al-maghḍūbi', pausalTranslit: 'al-maghḍūb', pausalArabic: 'الْمَغْضُوبْ', literal: 'those angered', meaning: 'Those who evoked anger', root: 'غ ض ب', parts: 'ال + مَغْضُوب', role: 'Passive Participle', note: 'Genitive -i; pause is al-maghḍūb.' },
+                { id: 'f7_7', arabic: 'عَلَيْهِمْ', translit: 'ʿalayhim', pausalTranslit: 'ʿalayhim', pausalArabic: 'عَلَيْهِمْ', literal: 'upon them', meaning: 'Upon them', root: 'ع ل و', parts: 'عَلَىٰ + هِمْ', role: 'Preposition + Pronoun', note: 'Repeated phrase.' },
+                { id: 'f7_8', arabic: 'وَلَا', translit: 'wa-lā', pausalTranslit: 'wa-lā', pausalArabic: 'وَلَا', literal: 'and not', meaning: 'Nor', root: '—', parts: 'وَ + لَا', role: 'Conjunction + Particle', note: 'Continues negation.' },
+                { id: 'f7_9', arabic: 'الضَّالِّينَ', translit: 'aḍ-ḍāllīna', pausalTranslit: 'aḍ-ḍāllīn', pausalArabic: 'الضَّالِّينْ', literal: 'the astray', meaning: 'Those who are astray', root: 'ض ل ل', parts: 'ال + ضَالّ + ينَ', role: 'Plural Participle', note: 'Oblique plural -īna; pause is aḍ-ḍāllīn.' }
+              ]
+            }
+          ]
+        },
+        {
+          id: 'tasbeehat',
+          category: 'salah',
+          title: '4. Ruku & Sujud (Tasbeehat)',
+          arabicTitle: 'تسبيحات الركوع والسجود',
+          description: 'Core glorifications in rukūʿ, rising, and sujūd.',
+          phrases: [
+            {
+              id: 'r1',
+              arabic: 'سُبْحَانَ رَبِّيَ الْعَظِيمِ',
+              translation: 'Glory be to my Lord, the Most Great (recited in rukūʿ).',
+              words: [
+                { id: 'r1_1', arabic: 'سُبْحَانَ', translit: 'subḥāna', pausalTranslit: 'subḥān', pausalArabic: 'سُبْحَانْ', literal: 'glory', meaning: 'Glory / perfection', root: 'س ب ح', parts: 'سُبْحَانَ', role: 'Verbal Noun', note: 'Accusative -a; pause is subḥān.' },
+                { id: 'r1_2', arabic: 'رَبِّيَ', translit: 'rabbiya', pausalTranslit: 'rabbī', pausalArabic: 'رَبِّيْ', literal: 'my Lord', meaning: 'My Lord', root: 'ر ب ب', parts: 'رَبِّ + يَ', role: 'Noun + Pronoun', note: 'Genitive -i + 1s suffix -ya (often paused as rabbī).' },
+                { id: 'r1_3', arabic: 'الْعَظِيمِ', translit: 'al-ʿaẓīmi', pausalTranslit: 'al-ʿaẓīm', pausalArabic: 'الْعَظِيمْ', literal: 'the Great', meaning: 'The Most Great', root: 'ع ظ م', parts: 'ال + عَظِيم', role: 'Adjective', note: 'Genitive -i matching رَبِّيَ; pause is al-ʿaẓīm.' }
+              ]
+            },
+            {
+              id: 'r2',
+              arabic: 'سَمِعَ اللَّهُ لِمَنْ حَمِدَهُ',
+              translation: 'Allah hears the one who praises Him.',
+              words: [
+                { id: 'r2_1', arabic: 'سَمِعَ', translit: 'samiʿa', pausalTranslit: 'samiʿ', pausalArabic: 'سَمِعْ', literal: 'heard', meaning: 'Hears / responds to', root: 'س م ع', parts: 'سَمِعَ', role: 'Past Verb', note: '3ms perfective; pause is samiʿ.' },
+                { id: 'r2_2', arabic: 'اللَّهُ', translit: 'Allāhu', pausalTranslit: 'Allāh', pausalArabic: 'اللَّهْ', literal: 'Allah', meaning: 'Allah', root: 'أ ل ه', parts: 'ال + إِلَٰه', role: 'Proper Noun (Subject)', note: 'Nominative -u in full recitation; pause is Allāh.' },
+                { id: 'r2_3', arabic: 'لِمَنْ', translit: 'liman', pausalTranslit: 'liman', pausalArabic: 'لِمَنْ', literal: 'to the one who', meaning: 'The one who', root: '—', parts: 'لِـ + مَنْ', role: 'Preposition + Pronoun', note: 'Invariable relative pronoun.' },
+                { id: 'r2_4', arabic: 'حَمِدَهُ', translit: 'ḥamidahu', pausalTranslit: 'ḥamidah', pausalArabic: 'حَمِدَهْ', literal: 'praised Him', meaning: 'Praises Him', root: 'ح م د', parts: 'حَمِدَ + هُ', role: 'Past Verb + Pronoun', note: 'Attached -hu keeps -u in speech; pause drops to ḥamidah.' }
+              ]
+            },
+            {
+              id: 'r2b',
+              arabic: 'رَبَّنَا وَلَكَ الْحَمْدُ',
+              translation: 'Our Lord, and to You belongs all praise.',
+              words: [
+                { id: 'r2b_1', arabic: 'رَبَّنَا', translit: 'rabbanā', pausalTranslit: 'rabbanā', pausalArabic: 'رَبَّنَا', literal: 'our Lord', meaning: 'Our Lord', root: 'ر ب ب', parts: 'رَبَّ + نَا', role: 'Vocative Noun + Pronoun', note: 'Vocative -a + 1p suffix -nā.' },
+                { id: 'r2b_2', arabic: 'وَلَكَ', translit: 'wa-laka', pausalTranslit: 'wa-lak', pausalArabic: 'وَلَكْ', literal: 'and to You', meaning: 'And for You', root: '—', parts: 'وَ + لَـ + كَ', role: 'Conjunction + Prep + Pronoun', note: 'Prepositional phrase with 2ms -ka.' },
+                { id: 'r2b_3', arabic: 'الْحَمْدُ', translit: 'al-ḥamdu', pausalTranslit: 'al-ḥamd', pausalArabic: 'الْحَمْدْ', literal: 'the praise', meaning: 'All praise', root: 'ح م د', parts: 'ال + حَمْد', role: 'Noun (Subject)', note: 'Nominative -u in full form; pause is al-ḥamd.' }
+              ]
+            },
+            {
+              id: 'r3',
+              arabic: 'سُبْحَانَ رَبِّيَ الْأَعْلَىٰ',
+              translation: 'Glory be to my Lord, the Most High (recited in sujūd).',
+              words: [
+                { id: 'r3_1', arabic: 'سُبْحَانَ', translit: 'subḥāna', pausalTranslit: 'subḥān', pausalArabic: 'سُبْحَانْ', literal: 'glory', meaning: 'Glory / perfection', root: 'س ب ح', parts: 'سُبْحَانَ', role: 'Verbal Noun', note: 'Accusative -a; pause is subḥān.' },
+                { id: 'r3_2', arabic: 'رَبِّيَ', translit: 'rabbiya', pausalTranslit: 'rabbī', pausalArabic: 'رَبِّيْ', literal: 'my Lord', meaning: 'My Lord', root: 'ر ب ب', parts: 'رَبِّ + يَ', role: 'Noun + Pronoun', note: 'Genitive -i + 1s suffix -ya.' },
+                { id: 'r3_3', arabic: 'الْأَعْلَىٰ', translit: 'al-aʿlā', pausalTranslit: 'al-aʿlā', pausalArabic: 'الْأَعْلَىٰ', literal: 'the Highest', meaning: 'The Most High', root: 'ع ل و', parts: 'ال + أَعْلَىٰ', role: 'Superlative Adjective', note: 'Elative ending in alif maqṣūrah (unchanged in pause).' }
+              ]
+            }
+          ]
+        },
+        {
+          id: 'tashahhud',
+          category: 'salah',
+          title: '5. Tashahhud (At-Tahiyyat)',
+          arabicTitle: 'التشهد',
+          description: 'Recited during the sitting postures (qaʿdah) of salah.',
+          phrases: [
+            {
+              id: 'ts1',
+              arabic: 'التَّحِيَّاتُ لِلَّهِ وَالصَّلَوَاتُ وَالطَّيِّبَاتُ',
+              translation: 'All verbal greetings, prayers, and pure offerings are for Allah.',
+              words: [
+                { id: 'ts1_1', arabic: 'التَّحِيَّاتُ', translit: 'at-taḥiyyātu', pausalTranslit: 'at-taḥiyyāt', pausalArabic: 'التَّحِيَّاتْ', literal: 'the greetings', meaning: 'All greetings', root: 'ح ي ي', parts: 'ال + تَحِيَّات', role: 'Plural Noun', note: 'Nominative -u; pause is at-taḥiyyāt.' },
+                { id: 'ts1_2', arabic: 'لِلَّهِ', translit: 'lillāhi', pausalTranslit: 'lillāh', pausalArabic: 'لِلَّهْ', literal: 'for Allah', meaning: 'Belong to Allah', root: 'أ ل ه', parts: 'لِـ + اللَّه', role: 'Preposition + Noun', note: 'Genitive -i after لِـ.' },
+                { id: 'ts1_3', arabic: 'وَالصَّلَوَاتُ', translit: 'wa-ṣ-ṣalawātu', pausalTranslit: 'wa-ṣ-ṣalawāt', pausalArabic: 'وَالصَّلَوَاتْ', literal: 'and the prayers', meaning: 'And all prayers', root: 'ص ل و', parts: 'وَ + ال + صَلَوَات', role: 'Plural Noun', note: 'Nominative -u; pause is wa-ṣ-ṣalawāt.' },
+                { id: 'ts1_4', arabic: 'وَالطَّيِّبَاتُ', translit: 'wa-ṭ-ṭayyibātu', pausalTranslit: 'wa-ṭ-ṭayyibāt', pausalArabic: 'وَالطَّيِّبَاتْ', literal: 'and the pure things', meaning: 'And all pure acts', root: 'ط ي ب', parts: 'وَ + ال + طَيِّبَات', role: 'Plural Noun', note: 'Nominative -u; pause is wa-ṭ-ṭayyibāt.' }
+              ]
+            },
+            {
+              id: 'ts2',
+              arabic: 'السَّلَامُ عَلَيْكَ أَيُّهَا النَّبِيُّ وَرَحْمَةُ اللَّهِ وَبَرَكَاتُهُ',
+              translation: 'Peace be upon you, O Prophet, and the mercy of Allah and His blessings.',
+              words: [
+                { id: 'ts2_1', arabic: 'السَّلَامُ', translit: 'as-salāmu', pausalTranslit: 'as-salām', pausalArabic: 'السَّلَامْ', literal: 'the peace', meaning: 'Peace & safety', root: 'س ل م', parts: 'ال + سَلَام', role: 'Noun', note: 'Nominative -u; pause is as-salām.' },
+                { id: 'ts2_2', arabic: 'عَلَيْكَ', translit: 'ʿalayka', pausalTranslit: 'ʿalayk', pausalArabic: 'عَلَيْكْ', literal: 'upon you', meaning: 'Upon you', root: 'ع ل و', parts: 'عَلَىٰ + كَ', role: 'Preposition + Pronoun', note: '2ms attached pronoun.' },
+                { id: 'ts2_3', arabic: 'أَيُّهَا', translit: 'ayyuhā', pausalTranslit: 'ayyuhā', pausalArabic: 'أَيُّهَا', literal: 'O [you]', meaning: 'O', root: '—', parts: 'أَيُّ + هَا', role: 'Vocative Particle', note: 'Introduces a definite vocative noun.' },
+                { id: 'ts2_4', arabic: 'النَّبِيُّ', translit: 'an-nabiyyu', pausalTranslit: 'an-nabī', pausalArabic: 'النَّبِيْ', literal: 'the Prophet', meaning: 'The Prophet', root: 'ن ب أ', parts: 'ال + نَبِيّ', role: 'Noun', note: 'Nominative -u; pause is an-nabī.' },
+                { id: 'ts2_5', arabic: 'وَرَحْمَةُ', translit: 'wa-raḥmatu', pausalTranslit: 'wa-raḥmah', pausalArabic: 'وَرَحْمَهْ', literal: 'and mercy', meaning: 'And mercy', root: 'ر ح م', parts: 'وَ + رَحْمَة', role: 'Noun', note: 'Feminine tāʾ marbūṭah pauses as -h (raḥmah).' },
+                { id: 'ts2_6', arabic: 'اللَّهِ', translit: 'Allāhi', pausalTranslit: 'Allāh', pausalArabic: 'اللَّهْ', literal: 'of Allah', meaning: 'Of Allah', root: 'أ ل ه', parts: 'ال + إِلَٰه', role: 'Proper Noun (Majrur)', note: 'Genitive -i in iḍāfah.' },
+                { id: 'ts2_7', arabic: 'وَبَرَكَاتُهُ', translit: 'wa-barakātuhu', pausalTranslit: 'wa-barakātuh', pausalArabic: 'وَبَرَكَاتُهْ', literal: 'and His blessings', meaning: 'And His blessings', root: 'ب ر ك', parts: 'وَ + بَرَكَات + هُ', role: 'Plural Noun + Pronoun', note: 'Attached -hu in full recitation.' }
+              ]
+            },
+            {
+              id: 'ts3',
+              arabic: 'السَّلَامُ عَلَيْنَا وَعَلَىٰ عِبَادِ اللَّهِ الصَّالِحِينَ',
+              translation: 'Peace be upon us and upon the righteous servants of Allah.',
+              words: [
+                { id: 'ts3_1', arabic: 'السَّلَامُ', translit: 'as-salāmu', pausalTranslit: 'as-salām', pausalArabic: 'السَّلَامْ', literal: 'the peace', meaning: 'Peace', root: 'س ل م', parts: 'ال + سَلَام', role: 'Noun', note: 'Nominative -u; pause is as-salām.' },
+                { id: 'ts3_2', arabic: 'عَلَيْنَا', translit: 'ʿalaynā', pausalTranslit: 'ʿalaynā', pausalArabic: 'عَلَيْنَا', literal: 'upon us', meaning: 'Upon us', root: 'ع ل و', parts: 'عَلَىٰ + نَا', role: 'Preposition + Pronoun', note: '1p attached pronoun.' },
+                { id: 'ts3_3', arabic: 'وَعَلَىٰ', translit: 'wa-ʿalā', pausalTranslit: 'wa-ʿalā', pausalArabic: 'وَعَلَىٰ', literal: 'and upon', meaning: 'And upon', root: 'ع ل و', parts: 'وَ + عَلَىٰ', role: 'Conjunction + Preposition', note: 'Invariable preposition.' },
+                { id: 'ts3_4', arabic: 'عِبَادِ', translit: 'ʿibādi', pausalTranslit: 'ʿibād', pausalArabic: 'عِبَادْ', literal: 'servants', meaning: 'Servants', root: 'ع ب د', parts: 'عِبَاد', role: 'Plural Noun', note: 'Genitive -i; pause is ʿibād.' },
+                { id: 'ts3_5', arabic: 'اللَّهِ', translit: 'Allāhi', pausalTranslit: 'Allāh', pausalArabic: 'اللَّهْ', literal: 'of Allah', meaning: 'Of Allah', root: 'أ ل ه', parts: 'ال + إِلَٰه', role: 'Proper Noun (Majrur)', note: 'Genitive -i in iḍāfah.' },
+                { id: 'ts3_6', arabic: 'الصَّالِحِينَ', translit: 'aṣ-ṣāliḥīna', pausalTranslit: 'aṣ-ṣāliḥīn', pausalArabic: 'الصَّالِحِينْ', literal: 'the righteous', meaning: 'The righteous', root: 'ص ل ح', parts: 'ال + صَالِح + ينَ', role: 'Plural Adjective', note: 'Oblique plural -īna; pause is aṣ-ṣāliḥīn.' }
+              ]
+            },
+            {
+              id: 'ts4',
+              arabic: 'أَشْهَدُ أَنْ لَا إِلَٰهَ إِلَّا اللَّهُ وَأَشْهَدُ أَنَّ مُحَمَّدًا عَبْدُهُ وَرَسُولُهُ',
+              translation: 'I bear witness that there is no deity except Allah, and I bear witness that Muhammad is His servant and messenger.',
+              words: [
+                { id: 'ts4_1', arabic: 'أَشْهَدُ', translit: 'ashhadu', pausalTranslit: 'ashhad', pausalArabic: 'أَشْهَدْ', literal: 'I witness', meaning: 'I bear witness', root: 'ش ه د', parts: 'أَ + شْهَدُ', role: 'Present Verb', note: 'Indicative -u; pause is ashhad.' },
+                { id: 'ts4_2', arabic: 'أَنْ', translit: 'an', pausalTranslit: 'an', pausalArabic: 'أَنْ', literal: 'that', meaning: 'That', root: '—', parts: 'Particle', note: 'Subordinating particle.' },
+                { id: 'ts4_3', arabic: 'لَا', translit: 'lā', pausalTranslit: 'lā', pausalArabic: 'لَا', literal: 'no', meaning: 'There is no', root: '—', parts: 'Negation particle', note: 'Categorical negation.' },
+                { id: 'ts4_4', arabic: 'إِلَٰهَ', translit: 'ilāha', pausalTranslit: 'ilāh', pausalArabic: 'إِلَٰهْ', literal: 'deity', meaning: 'Deity', root: 'أ ل ه', parts: 'إِلَٰه', role: 'Noun', note: 'Accusative-like -a under categorical لَا.' },
+                { id: 'ts4_5', arabic: 'إِلَّا', translit: 'illā', pausalTranslit: 'illā', pausalArabic: 'إِلَّا', literal: 'except', meaning: 'Except', root: '—', parts: 'Exception particle', note: 'Exclusive exception.' },
+                { id: 'ts4_6', arabic: 'اللَّهُ', translit: 'Allāhu', pausalTranslit: 'Allāh', pausalArabic: 'اللَّهْ', literal: 'Allah', meaning: 'Allah', root: 'أ ل ه', parts: 'ال + إِلَٰه', role: 'Proper Noun', note: 'Nominative -u; pause is Allāh.' },
+                { id: 'ts4_7', arabic: 'وَأَشْهَدُ', translit: 'wa-ashhadu', pausalTranslit: 'wa-ashhad', pausalArabic: 'وَأَشْهَدْ', literal: 'and I witness', meaning: 'And I bear witness', root: 'ش ه د', parts: 'وَ + أَ + شْهَدُ', role: 'Conjunction + Verb', note: 'Indicative -u; pause is wa-ashhad.' },
+                { id: 'ts4_8', arabic: 'أَنَّ', translit: 'anna', pausalTranslit: 'anna', pausalArabic: 'أَنَّ', literal: 'that', meaning: 'That', root: '—', parts: 'Emphasis particle', note: 'Takes accusative subject.' },
+                { id: 'ts4_9', arabic: 'مُحَمَّدًا', translit: 'Muḥammadan', pausalTranslit: 'Muḥammad', pausalArabic: 'مُحَمَّدْ', literal: 'Muhammad', meaning: 'Muhammad', root: 'ح م د', parts: 'مُحَمَّد', role: 'Proper Noun (Accusative)', note: 'Indefinite accusative -an; pause is Muḥammad.' },
+                { id: 'ts4_10', arabic: 'عَبْدُهُ', translit: 'ʿabduhu', pausalTranslit: 'ʿabduh', pausalArabic: 'عَبْدُهْ', literal: 'His servant', meaning: 'His servant', root: 'ع ب د', parts: 'عَبْد + هُ', role: 'Noun + Pronoun', note: 'Nominative -u + attached -hu.' },
+                { id: 'ts4_11', arabic: 'وَرَسُولُهُ', translit: 'wa-rasūluhu', pausalTranslit: 'wa-rasūluh', pausalArabic: 'وَرَسُولُهْ', literal: 'and His messenger', meaning: 'And His messenger', root: 'ر س ل', parts: 'وَ + رَسُول + هُ', role: 'Noun + Pronoun', note: 'Nominative -u + attached -hu.' }
+              ]
+            }
+          ]
+        },
+        {
+          id: 'durood',
+          category: 'salah',
+          title: '6. Durood Ibrahim',
+          arabicTitle: 'الصلاة الإبراهيمية',
+          description: 'Complete salutation (ṣalli) and blessing (bārik) upon the Prophet ﷺ and Ibrahim (AS).',
+          phrases: [
+            {
+              id: 'd1',
+              arabic: 'اللَّهُمَّ صَلِّ عَلَىٰ مُحَمَّدٍ وَعَلَىٰ آلِ مُحَمَّدٍ كَمَا صَلَّيْتَ عَلَىٰ إِبْرَاهِيمَ وَعَلَىٰ آلِ إِبْرَاهِيمَ إِنَّكَ حَمِيدٌ مَجِيدٌ',
+              translation: 'O Allah, send blessings upon Muhammad and the family of Muhammad, as You sent blessings upon Ibrahim and the family of Ibrahim; indeed You are Praiseworthy, Glorious.',
+              words: [
+                { id: 'd1_1', arabic: 'اللَّهُمَّ', translit: 'Allāhumma', pausalTranslit: 'Allāhum', pausalArabic: 'اللَّهُمْ', literal: 'O Allah', meaning: 'O Allah', root: 'أ ل ه', parts: 'اللَّه + مَّ', role: 'Vocative Noun', note: 'Vocative form of Allah.' },
+                { id: 'd1_2', arabic: 'صَلِّ', translit: 'ṣalli', pausalTranslit: 'ṣall', pausalArabic: 'صَلّْ', literal: 'send ṣalāh', meaning: 'Send blessings', root: 'ص ل و', parts: 'صَلِّ', role: 'Imperative Verb', note: 'Form II imperative.' },
+                { id: 'd1_3', arabic: 'عَلَىٰ', translit: 'ʿalā', pausalTranslit: 'ʿalā', pausalArabic: 'عَلَىٰ', literal: 'upon', meaning: 'Upon', root: 'ع ل و', parts: 'عَلَىٰ', role: 'Preposition', note: 'Invariable preposition.' },
+                { id: 'd1_4', arabic: 'مُحَمَّدٍ', translit: 'Muḥammadin', pausalTranslit: 'Muḥammad', pausalArabic: 'مُحَمَّدْ', literal: 'Muhammad', meaning: 'Muhammad', root: 'ح م د', parts: 'مُحَمَّد', role: 'Proper Noun (Majrur)', note: 'Genitive -in; pause drops tanwīn to Muḥammad.' },
+                { id: 'd1_5', arabic: 'وَعَلَىٰ', translit: 'wa-ʿalā', pausalTranslit: 'wa-ʿalā', pausalArabic: 'وَعَلَىٰ', literal: 'and upon', meaning: 'And upon', root: 'ع ل و', parts: 'وَ + عَلَىٰ', role: 'Conjunction + Preposition', note: 'Links to the family.' },
+                { id: 'd1_6', arabic: 'آلِ', translit: 'āli', pausalTranslit: 'āl', pausalArabic: 'آلْ', literal: 'family', meaning: 'Family / household', root: 'أ و ل', parts: 'آل', role: 'Noun (Iḍāfah)', note: 'Genitive -i; pause is āl.' },
+                { id: 'd1_7', arabic: 'مُحَمَّدٍ', translit: 'Muḥammadin', pausalTranslit: 'Muḥammad', pausalArabic: 'مُحَمَّدْ', literal: 'Muhammad', meaning: 'Muhammad', root: 'ح م د', parts: 'مُحَمَّد', role: 'Proper Noun (Majrur)', note: 'Genitive -in; pause is Muḥammad.' },
+                { id: 'd1_8', arabic: 'كَمَا', translit: 'kamā', pausalTranslit: 'kamā', pausalArabic: 'كَمَا', literal: 'just as', meaning: 'As', root: '—', parts: 'كَـ + مَا', role: 'Particle', note: 'Introduces comparison.' },
+                { id: 'd1_9', arabic: 'صَلَّيْتَ', translit: 'ṣallayta', pausalTranslit: 'ṣallayt', pausalArabic: 'صَلَّيْتْ', literal: 'You blessed', meaning: 'You sent blessings', root: 'ص ل و', parts: 'صَلَّيْ + تَ', role: 'Past Verb + Pronoun', note: '2ms subject -ta.' },
+                { id: 'd1_10', arabic: 'عَلَىٰ', translit: 'ʿalā', pausalTranslit: 'ʿalā', pausalArabic: 'عَلَىٰ', literal: 'upon', meaning: 'Upon', root: 'ع ل و', parts: 'عَلَىٰ', role: 'Preposition', note: 'Invariable preposition.' },
+                { id: 'd1_11', arabic: 'إِبْرَاهِيمَ', translit: 'Ibrāhīma', pausalTranslit: 'Ibrāhīm', pausalArabic: 'إِبْرَاهِيمْ', literal: 'Ibrahim', meaning: 'Ibrahim', root: '—', parts: 'إِبْرَاهِيم', role: 'Proper Noun (Diptote)', note: 'Diptote genitive is -a (not -i); pause is Ibrāhīm.' },
+                { id: 'd1_12', arabic: 'وَعَلَىٰ', translit: 'wa-ʿalā', pausalTranslit: 'wa-ʿalā', pausalArabic: 'وَعَلَىٰ', literal: 'and upon', meaning: 'And upon', root: 'ع ل و', parts: 'وَ + عَلَىٰ', role: 'Conjunction + Preposition', note: 'Links to Ibrahim’s family.' },
+                { id: 'd1_13', arabic: 'آلِ', translit: 'āli', pausalTranslit: 'āl', pausalArabic: 'آلْ', literal: 'family', meaning: 'Family', root: 'أ و ل', parts: 'آل', role: 'Noun (Iḍāfah)', note: 'Genitive -i.' },
+                { id: 'd1_14', arabic: 'إِبْرَاهِيمَ', translit: 'Ibrāhīma', pausalTranslit: 'Ibrāhīm', pausalArabic: 'إِبْرَاهِيمْ', literal: 'Ibrahim', meaning: 'Ibrahim', root: '—', parts: 'إِبْرَاهِيم', role: 'Proper Noun (Diptote)', note: 'Diptote genitive -a.' },
+                { id: 'd1_15', arabic: 'إِنَّكَ', translit: 'innaka', pausalTranslit: 'innak', pausalArabic: 'إِنَّكْ', literal: 'indeed You', meaning: 'Indeed, You are', root: '—', parts: 'إِنَّ + كَ', role: 'Particle + Pronoun', note: 'Emphasis particle + 2ms -ka.' },
+                { id: 'd1_16', arabic: 'حَمِيدٌ', translit: 'ḥamīdun', pausalTranslit: 'ḥamīd', pausalArabic: 'حَمِيدْ', literal: 'praiseworthy', meaning: 'Praiseworthy', root: 'ح م د', parts: 'حَمِيد', role: 'Adjective', note: 'Nominative -un; pause drops tanwīn to ḥamīd.' },
+                { id: 'd1_17', arabic: 'مَجِيدٌ', translit: 'majīdun', pausalTranslit: 'majīd', pausalArabic: 'مَجِيدْ', literal: 'glorious', meaning: 'Glorious', root: 'م ج د', parts: 'مَجِيد', role: 'Adjective', note: 'Nominative -un; pause drops tanwīn to majīd.' }
+              ]
+            },
+            {
+              id: 'd2',
+              arabic: 'اللَّهُمَّ بَارِكْ عَلَىٰ مُحَمَّدٍ وَعَلَىٰ آلِ مُحَمَّدٍ كَمَا بَارَكْتَ عَلَىٰ إِبْرَاهِيمَ وَعَلَىٰ آلِ إِبْرَاهِيمَ إِنَّكَ حَمِيدٌ مَجِيدٌ',
+              translation: 'O Allah, bless Muhammad and the family of Muhammad, as You blessed Ibrahim and the family of Ibrahim; indeed You are Praiseworthy, Glorious.',
+              words: [
+                { id: 'd2_1', arabic: 'اللَّهُمَّ', translit: 'Allāhumma', pausalTranslit: 'Allāhum', pausalArabic: 'اللَّهُمْ', literal: 'O Allah', meaning: 'O Allah', root: 'أ ل ه', parts: 'اللَّه + مَّ', role: 'Vocative Noun', note: 'Vocative form of Allah.' },
+                { id: 'd2_2', arabic: 'بَارِكْ', translit: 'bārik', pausalTranslit: 'bārik', pausalArabic: 'بَارِكْ', literal: 'bless', meaning: 'Send blessings / prosper', root: 'ب ر ك', parts: 'بَارِكْ', role: 'Imperative Verb', note: 'Form III imperative.' },
+                { id: 'd2_3', arabic: 'عَلَىٰ', translit: 'ʿalā', pausalTranslit: 'ʿalā', pausalArabic: 'عَلَىٰ', literal: 'upon', meaning: 'Upon', root: 'ع ل و', parts: 'عَلَىٰ', role: 'Preposition', note: 'Invariable preposition.' },
+                { id: 'd2_4', arabic: 'مُحَمَّدٍ', translit: 'Muḥammadin', pausalTranslit: 'Muḥammad', pausalArabic: 'مُحَمَّدْ', literal: 'Muhammad', meaning: 'Muhammad', root: 'ح م د', parts: 'مُحَمَّد', role: 'Proper Noun (Majrur)', note: 'Genitive -in; pause is Muḥammad.' },
+                { id: 'd2_5', arabic: 'وَعَلَىٰ', translit: 'wa-ʿalā', pausalTranslit: 'wa-ʿalā', pausalArabic: 'وَعَلَىٰ', literal: 'and upon', meaning: 'And upon', root: 'ع ل و', parts: 'وَ + عَلَىٰ', role: 'Conjunction + Preposition', note: 'Links to the family.' },
+                { id: 'd2_6', arabic: 'آلِ', translit: 'āli', pausalTranslit: 'āl', pausalArabic: 'آلْ', literal: 'family', meaning: 'Family / household', root: 'أ و ل', parts: 'آل', role: 'Noun (Iḍāfah)', note: 'Genitive -i.' },
+                { id: 'd2_7', arabic: 'مُحَمَّدٍ', translit: 'Muḥammadin', pausalTranslit: 'Muḥammad', pausalArabic: 'مُحَمَّدْ', literal: 'Muhammad', meaning: 'Muhammad', root: 'ح م د', parts: 'مُحَمَّد', role: 'Proper Noun (Majrur)', note: 'Genitive -in; pause is Muḥammad.' },
+                { id: 'd2_8', arabic: 'كَمَا', translit: 'kamā', pausalTranslit: 'kamā', pausalArabic: 'كَمَا', literal: 'just as', meaning: 'As', root: '—', parts: 'كَـ + مَا', role: 'Particle', note: 'Introduces comparison.' },
+                { id: 'd2_9', arabic: 'بَارَكْتَ', translit: 'bārakta', pausalTranslit: 'bārakt', pausalArabic: 'بَارَكْتْ', literal: 'You blessed', meaning: 'You sent blessings', root: 'ب ر ك', parts: 'بَارَكْ + تَ', role: 'Past Verb + Pronoun', note: '2ms subject -ta.' },
+                { id: 'd2_10', arabic: 'عَلَىٰ', translit: 'ʿalā', pausalTranslit: 'ʿalā', pausalArabic: 'عَلَىٰ', literal: 'upon', meaning: 'Upon', root: 'ع ل و', parts: 'عَلَىٰ', role: 'Preposition', note: 'Invariable preposition.' },
+                { id: 'd2_11', arabic: 'إِبْرَاهِيمَ', translit: 'Ibrāhīma', pausalTranslit: 'Ibrāhīm', pausalArabic: 'إِبْرَاهِيمْ', literal: 'Ibrahim', meaning: 'Ibrahim', root: '—', parts: 'إِبْرَاهِيم', role: 'Proper Noun (Diptote)', note: 'Diptote genitive -a.' },
+                { id: 'd2_12', arabic: 'وَعَلَىٰ', translit: 'wa-ʿalā', pausalTranslit: 'wa-ʿalā', pausalArabic: 'وَعَلَىٰ', literal: 'and upon', meaning: 'And upon', root: 'ع ل و', parts: 'وَ + عَلَىٰ', role: 'Conjunction + Preposition', note: 'Links to Ibrahim’s family.' },
+                { id: 'd2_13', arabic: 'آلِ', translit: 'āli', pausalTranslit: 'āl', pausalArabic: 'آلْ', literal: 'family', meaning: 'Family', root: 'أ و ل', parts: 'آل', role: 'Noun (Iḍāfah)', note: 'Genitive -i.' },
+                { id: 'd2_14', arabic: 'إِبْرَاهِيمَ', translit: 'Ibrāhīma', pausalTranslit: 'Ibrāhīm', pausalArabic: 'إِبْرَاهِيمْ', literal: 'Ibrahim', meaning: 'Ibrahim', root: '—', parts: 'إِبْرَاهِيم', role: 'Proper Noun (Diptote)', note: 'Diptote genitive -a.' },
+                { id: 'd2_15', arabic: 'إِنَّكَ', translit: 'innaka', pausalTranslit: 'innak', pausalArabic: 'إِنَّكْ', literal: 'indeed You', meaning: 'Indeed, You are', root: '—', parts: 'إِنَّ + كَ', role: 'Particle + Pronoun', note: 'Emphasis particle + 2ms -ka.' },
+                { id: 'd2_16', arabic: 'حَمِيدٌ', translit: 'ḥamīdun', pausalTranslit: 'ḥamīd', pausalArabic: 'حَمِيدْ', literal: 'praiseworthy', meaning: 'Praiseworthy', root: 'ح م د', parts: 'حَمِيد', role: 'Adjective', note: 'Nominative -un; pause is ḥamīd.' },
+                { id: 'd2_17', arabic: 'مَجِيدٌ', translit: 'majīdun', pausalTranslit: 'majīd', pausalArabic: 'مَجِيدْ', literal: 'glorious', meaning: 'Glorious', root: 'م ج د', parts: 'مَجِيد', role: 'Adjective', note: 'Nominative -un; pause is majīd.' }
+              ]
+            }
+          ]
+        },
+        {
+          id: 'closing',
+          category: 'salah',
+          title: '7. Closing Duas & Salam',
+          arabicTitle: 'الأدعية الختامية والسلام',
+          description: 'Concluding supplications and turning the head in salām.',
+          phrases: [
+            {
+              id: 'c1',
+              arabic: 'رَبِّ اجْعَلْنِي مُقِيمَ الصَّلَاةِ وَمِنْ ذُرِّيَّتِي',
+              translation: 'My Lord, make me an establisher of prayer, and from my descendants.',
+              words: [
+                { id: 'c1_1', arabic: 'رَبِّ', translit: 'rabbi', pausalTranslit: 'rabb', pausalArabic: 'رَبّْ', literal: 'my Lord', meaning: 'My Lord', root: 'ر ب ب', parts: 'رَبِّ', role: 'Vocative Noun', note: 'Vocative form; pause is rabb.' },
+                { id: 'c1_2', arabic: 'اجْعَلْنِي', translit: 'ijʿalnī', pausalTranslit: 'ijʿalnī', pausalArabic: 'اجْعَلْنِي', literal: 'make me', meaning: 'Make me', root: 'ج ع ل', parts: 'اجْعَلْ + نِي', role: 'Imperative + Pronoun', note: 'Imperative + 1s suffix -nī.' },
+                { id: 'c1_3', arabic: 'مُقِيمَ', translit: 'muqīma', pausalTranslit: 'muqīm', pausalArabic: 'مُقِيمْ', literal: 'establisher', meaning: 'One who establishes', root: 'ق و م', parts: 'مُقِيم', role: 'Noun', note: 'Accusative -a; pause is muqīm.' },
+                { id: 'c1_4', arabic: 'الصَّلَاةِ', translit: 'aṣ-ṣalāti', pausalTranslit: 'aṣ-ṣalāh', pausalArabic: 'الصَّلَاهْ', literal: 'the prayer', meaning: 'Prayer', root: 'ص ل و', parts: 'ال + صَلَاة', role: 'Noun (Iḍāfah)', note: 'Genitive -i; pause is aṣ-ṣalāh.' },
+                { id: 'c1_5', arabic: 'وَمِنْ', translit: 'wa-min', pausalTranslit: 'wa-min', pausalArabic: 'وَمِنْ', literal: 'and from', meaning: 'And from', root: '—', parts: 'وَ + مِنْ', role: 'Conjunction + Preposition', note: 'Invariable preposition.' },
+                { id: 'c1_6', arabic: 'ذُرِّيَّتِي', translit: 'dhurriyyatī', pausalTranslit: 'dhurriyyatī', pausalArabic: 'ذُرِّيَّتِي', literal: 'my offspring', meaning: 'My descendants', root: 'ذ ر ر', parts: 'ذُرِّيَّة + ي', role: 'Noun + Pronoun', note: 'Genitive + 1s suffix -ī.' }
+              ]
+            },
+            {
+              id: 'c2',
+              arabic: 'رَبَّنَا وَتَقَبَّلْ دُعَاءِ',
+              translation: 'Our Lord, and accept my supplication.',
+              words: [
+                { id: 'c2_1', arabic: 'رَبَّنَا', translit: 'rabbanā', pausalTranslit: 'rabbanā', pausalArabic: 'رَبَّنَا', literal: 'our Lord', meaning: 'Our Lord', root: 'ر ب ب', parts: 'رَبَّ + نَا', role: 'Vocative Noun + Pronoun', note: 'Vocative -a + 1p -nā.' },
+                { id: 'c2_2', arabic: 'وَتَقَبَّلْ', translit: 'wa-taqabbal', pausalTranslit: 'wa-taqabbal', pausalArabic: 'وَتَقَبَّلْ', literal: 'and accept', meaning: 'And accept', root: 'ق ب ل', parts: 'وَ + تَقَبَّلْ', role: 'Imperative Verb', note: 'Form V imperative.' },
+                { id: 'c2_3', arabic: 'دُعَاءِ', translit: 'duʿāʾī', pausalTranslit: 'duʿāʾ', pausalArabic: 'دُعَاءْ', literal: 'my supplication', meaning: 'My prayer', root: 'د ع و', parts: 'دُعَاء + ي', role: 'Noun', note: 'Final ياء is omitted in classical script.' }
+              ]
+            },
+            {
+              id: 'c3',
+              arabic: 'السَّلَامُ عَلَيْكُمْ وَرَحْمَةُ اللَّهِ',
+              translation: 'Peace be upon you and the mercy of Allah.',
+              words: [
+                { id: 'c3_1', arabic: 'السَّلَامُ', translit: 'as-salāmu', pausalTranslit: 'as-salām', pausalArabic: 'السَّلَامْ', literal: 'the peace', meaning: 'Peace', root: 'س ل م', parts: 'ال + سَلَام', role: 'Noun', note: 'Nominative -u; pause is as-salām.' },
+                { id: 'c3_2', arabic: 'عَلَيْكُمْ', translit: 'ʿalaykum', pausalTranslit: 'ʿalaykum', pausalArabic: 'عَلَيْكُمْ', literal: 'upon you', meaning: 'Upon you', root: 'ع ل و', parts: 'عَلَىٰ + كُمْ', role: 'Preposition + Pronoun', note: '2p attached pronoun.' },
+                { id: 'c3_3', arabic: 'وَرَحْمَةُ', translit: 'wa-raḥmatu', pausalTranslit: 'wa-raḥmah', pausalArabic: 'وَرَحْمَهْ', literal: 'and mercy', meaning: 'And mercy', root: 'ر ح م', parts: 'وَ + رَحْمَة', role: 'Noun', note: 'Nominative -u; pause is wa-raḥmah.' },
+                { id: 'c3_4', arabic: 'اللَّهِ', translit: 'Allāhi', pausalTranslit: 'Allāh', pausalArabic: 'اللَّهْ', literal: 'of Allah', meaning: 'Of Allah', root: 'أ ل ه', parts: 'ال + إِلَٰه', role: 'Proper Noun (Majrur)', note: 'Genitive -i; pause is Allāh.' }
+              ]
+            }
+          ]
+        },
+        // ============================================================
+        // LAST 10 SURAHS (Al-Fil 105 → An-Nas 114)
+        // ============================================================
+        {
+          id: 'surah_105_fil',
+          category: 'surah',
+          title: '105. Al-Fil (The Elephant)',
+          arabicTitle: 'سورة الفيل',
+          description: 'How Allah protected the Kaʿbah from the Army of the Elephant.',
+          phrases: [
+            {
+              id: 's105_1',
+              arabic: 'أَلَمْ تَرَ كَيْفَ فَعَلَ رَبُّكَ بِأَصْحَابِ الْفِيلِ',
+              translation: 'Have you not seen how your Lord dealt with the companions of the elephant?',
+              words: [
+                { id: 's105_1_1', arabic: 'أَلَمْ', translit: 'alam', literal: 'have not', meaning: 'Have you not', root: '—', parts: 'أَ + لَمْ', role: 'Question + Negation', note: 'Rhetorical question introducing a past event.' },
+                { id: 's105_1_2', arabic: 'تَرَ', translit: 'tara', literal: 'you see', meaning: 'Seen / considered', root: 'ر أ ي', parts: 'تَرَ (jussive)', role: 'Present Verb (Jussive)', note: 'Final vowel shortened by لَمْ.' },
+                { id: 's105_1_3', arabic: 'كَيْفَ', translit: 'kayfa', literal: 'how', meaning: 'How', root: '—', parts: 'كَيْفَ', role: 'Interrogative Adverb', note: 'Invariable.' },
+                { id: 's105_1_4', arabic: 'فَعَلَ', translit: 'faʿala', literal: 'did', meaning: 'Dealt / did', root: 'ف ع ل', parts: 'فَعَلَ', role: 'Past Verb', note: '3ms past tense.' },
+                { id: 's105_1_5', arabic: 'رَبُّكَ', translit: 'rabbuka', literal: 'your Lord', meaning: 'Your Lord', root: 'ر ب ب', parts: 'رَبُّ + كَ', role: 'Noun + Pronoun', note: 'Subject of فَعَلَ.' },
+                { id: 's105_1_6', arabic: 'بِأَصْحَابِ', translit: 'bi-aṣḥābi', literal: 'with companions', meaning: 'With the companions of', root: 'ص ح ب', parts: 'بِـ + أَصْحَابِ', role: 'Prep + Plural Noun', note: 'Genitive plural after بِـ.' },
+                { id: 's105_1_7', arabic: 'الْفِيلِ', translit: 'al-fīli', pausalTranslit: 'al-fīl', pausalArabic: 'الْفِيلْ', literal: 'the elephant', meaning: 'The elephant', root: 'ف ي ل', parts: 'ال + فِيل', role: 'Noun (Majrur)', note: 'Stop form drops final -i.' }
+              ]
+            },
+            {
+              id: 's105_2',
+              arabic: 'أَلَمْ يَجْعَلْ كَيْدَهُمْ فِي تَضْلِيلٍ',
+              translation: 'Did He not make their plan go astray?',
+              words: [
+                { id: 's105_2_1', arabic: 'أَلَمْ', translit: 'alam', literal: 'did not', meaning: 'Did He not', root: '—', parts: 'أَ + لَمْ', role: 'Question + Negation', note: 'Rhetorical affirmation.' },
+                { id: 's105_2_2', arabic: 'يَجْعَلْ', translit: 'yajʿal', literal: 'He make', meaning: 'Make / render', root: 'ج ع ل', parts: 'يَجْعَلْ', role: 'Present Verb (Jussive)', note: 'Takes sukūn after لَمْ.' },
+                { id: 's105_2_3', arabic: 'كَيْدَهُمْ', translit: 'kaydahum', literal: 'their plot', meaning: 'Their plan / plot', root: 'ك ي د', parts: 'كَيْدَ + هُمْ', role: 'Noun + Pronoun', note: 'Direct object of يَجْعَلْ.' },
+                { id: 's105_2_4', arabic: 'فِي', translit: 'fī', literal: 'in', meaning: 'In', root: '—', parts: 'فِي', role: 'Preposition', note: 'Invariable.' },
+                { id: 's105_2_5', arabic: 'تَضْلِيلٍ', translit: 'taḍlīlin', pausalTranslit: 'taḍlīl', pausalArabic: 'تَضْلِيلْ', literal: 'misguidance / ruin', meaning: 'Utter ruin / astray', root: 'ض ل ل', parts: 'تَضْلِيل (Form II verbal noun)', role: 'Noun (Majrur)', note: 'Tanwīn drops at pause.' }
+              ]
+            },
+            {
+              id: 's105_3',
+              arabic: 'وَأَرْسَلَ عَلَيْهِمْ طَيْرًا أَبَابِيلَ',
+              translation: 'And He sent against them birds in flocks.',
+              words: [
+                { id: 's105_3_1', arabic: 'وَأَرْسَلَ', translit: 'wa-arsala', literal: 'and He sent', meaning: 'And He sent', root: 'ر س ل', parts: 'وَ + أَرْسَلَ', role: 'Conjunction + Verb', note: 'Form IV past tense.' },
+                { id: 's105_3_2', arabic: 'عَلَيْهِمْ', translit: 'ʿalayhim', literal: 'upon them', meaning: 'Against them', root: 'ع ل و', parts: 'عَلَىٰ + هِمْ', role: 'Prep + Pronoun', note: 'Refers to the invading army.' },
+                { id: 's105_3_3', arabic: 'طَيْرًا', translit: 'ṭayran', literal: 'birds', meaning: 'Birds', root: 'ط ي ر', parts: 'طَيْر', role: 'Noun (Object)', note: 'Collective noun in accusative.' },
+                { id: 's105_3_4', arabic: 'أَبَابِيلَ', translit: 'abābīla', pausalTranslit: 'abābīl', pausalArabic: 'أَبَابِيلْ', literal: 'in flocks', meaning: 'In successive flocks', root: 'أ ب ل', parts: 'أَبَابِيل (diptote)', role: 'Adjective', note: 'Takes fatḥah without tanwīn.' }
+              ]
+            },
+            {
+              id: 's105_4',
+              arabic: 'تَرْمِيهِمْ بِحِجَارَةٍ مِنْ سِجِّيلٍ',
+              translation: 'Striking them with stones of baked clay.',
+              words: [
+                { id: 's105_4_1', arabic: 'تَرْمِيهِمْ', translit: 'tarmīhim', literal: 'pelting them', meaning: 'Striking them', root: 'ر م ي', parts: 'تَرْمِي + هِمْ', role: 'Present Verb + Pronoun', note: 'Describes the birds.' },
+                { id: 's105_4_2', arabic: 'بِحِجَارَةٍ', translit: 'bi-ḥijāratin', literal: 'with stones', meaning: 'With stones', root: 'ح ج ر', parts: 'بِـ + حِجَارَة', role: 'Prep + Plural Noun', note: 'Genitive after بِـ.' },
+                { id: 's105_4_3', arabic: 'مِنْ', translit: 'min', literal: 'of / from', meaning: 'Of', root: '—', parts: 'مِنْ', role: 'Preposition', note: 'Indicates material.' },
+                { id: 's105_4_4', arabic: 'سِجِّيلٍ', translit: 'sijjīlin', pausalTranslit: 'sijjīl', pausalArabic: 'سِجِّيلْ', literal: 'hardened clay', meaning: 'Baked / hardened clay', root: 'س ج ل', parts: 'سِجِّيل', role: 'Noun (Majrur)', note: 'Pause drops tanwīn.' }
+              ]
+            },
+            {
+              id: 's105_5',
+              arabic: 'فَجَعَلَهُمْ كَعَصْفٍ مَأْكُولٍ',
+              translation: 'And He made them like eaten straw.',
+              words: [
+                { id: 's105_5_1', arabic: 'فَجَعَلَهُمْ', translit: 'fa-jaʿalahum', literal: 'so He made them', meaning: 'And He made them', root: 'ج ع ل', parts: 'فَـ + جَعَلَ + هُمْ', role: 'Conj + Verb + Pronoun', note: 'Shows the result.' },
+                { id: 's105_5_2', arabic: 'كَعَصْفٍ', translit: 'ka-ʿaṣfin', literal: 'like straw', meaning: 'Like straw / chaff', root: 'ع ص ف', parts: 'كَـ + عَصْف', role: 'Prep + Noun', note: 'Genitive after كَـ.' },
+                { id: 's105_5_3', arabic: 'مَأْكُولٍ', translit: 'maʾkūlin', pausalTranslit: 'maʾkūl', pausalArabic: 'مَأْكُولْ', literal: 'eaten', meaning: 'Eaten / devoured', root: 'أ ك ل', parts: 'مَأْكُول (passive participle)', role: 'Adjective', note: 'Pause drops tanwīn.' }
+              ]
+            }
+          ]
+        },
+        {
+          id: 'surah_106_quraysh',
+          category: 'surah',
+          title: '106. Quraysh',
+          arabicTitle: 'سورة قريش',
+          description: 'A reminder to Quraysh of Allah’s blessings of security and trade.',
+          phrases: [
+            {
+              id: 's106_1',
+              arabic: 'لِإِيلَافِ قُرَيْشٍ',
+              translation: 'For the accustomed security of the Quraysh.',
+              words: [
+                { id: 's106_1_1', arabic: 'لِإِيلَافِ', translit: 'li-īlāfi', literal: 'for familiarity/security', meaning: 'For the accustomed security of', root: 'أ ل ف', parts: 'لِـ + إِيلَافِ', role: 'Prep + Verbal Noun', note: 'Form IV verbal noun.' },
+                { id: 's106_1_2', arabic: 'قُرَيْشٍ', translit: 'Qurayshin', pausalTranslit: 'Quraysh', pausalArabic: 'قُرَيْشْ', literal: 'Quraysh', meaning: 'The Quraysh tribe', root: 'ق ر ش', parts: 'قُرَيْش', role: 'Proper Noun (Majrur)', note: 'Pause drops tanwīn.' }
+              ]
+            },
+            {
+              id: 's106_2',
+              arabic: 'إِيلَافِهِمْ رِحْلَةَ الشِّتَاءِ وَالصَّيْفِ',
+              translation: 'Their accustomed security in the caravan of winter and summer.',
+              words: [
+                { id: 's106_2_1', arabic: 'إِيلَافِهِمْ', translit: 'īlāfihim', literal: 'their security', meaning: 'Their accustomed journeys', root: 'أ ل ف', parts: 'إِيلَاف + هِمْ', role: 'Noun + Pronoun', note: 'Emphasizes the blessing.' },
+                { id: 's106_2_2', arabic: 'رِحْلَةَ', translit: 'riḥlata', literal: 'journey', meaning: 'Caravan / journey', root: 'ر ح ل', parts: 'رِحْلَة', role: 'Noun (Object)', note: 'Refers to trade caravans.' },
+                { id: 's106_2_3', arabic: 'الشِّتَاءِ', translit: 'ash-shitāʾi', literal: 'the winter', meaning: 'Of winter', root: 'ش ت و', parts: 'ال + شِتَاء', role: 'Noun (Majrur)', note: 'Winter journey to Yemen.' },
+                { id: 's106_2_4', arabic: 'وَالصَّيْفِ', translit: 'wa-ṣ-ṣayfi', pausalTranslit: 'wa-ṣ-ṣayf', pausalArabic: 'وَالصَّيْفْ', literal: 'and the summer', meaning: 'And summer', root: 'ص ي ف', parts: 'وَ + ال + صَيْف', role: 'Conj + Noun', note: 'Summer journey to Syria.' }
+              ]
+            },
+            {
+              id: 's106_3',
+              arabic: 'فَلْيَعْبُدُوا رَبَّ هَٰذَا الْبَيْتِ',
+              translation: 'Let them worship the Lord of this House.',
+              words: [
+                { id: 's106_3_1', arabic: 'فَلْيَعْبُدُوا', translit: 'fal-yaʿbudū', literal: 'so let them worship', meaning: 'Let them worship', root: 'ع ب د', parts: 'فَـ + لْـ + يَعْبُدُوا', role: 'Conj + Jussive Verb', note: 'Command lam (لْـ).' },
+                { id: 's106_3_2', arabic: 'رَبَّ', translit: 'rabba', literal: 'Lord', meaning: 'The Lord of', root: 'ر ب ب', parts: 'رَبَّ', role: 'Noun (Object)', note: 'Direct object.' },
+                { id: 's106_3_3', arabic: 'هَٰذَا', translit: 'hādhā', literal: 'this', meaning: 'This', root: '—', parts: 'Demonstrative', note: 'Points to the Kaʿbah.' },
+                { id: 's106_3_4', arabic: 'الْبَيْتِ', translit: 'al-bayti', pausalTranslit: 'al-bayt', pausalArabic: 'الْبَيْتْ', literal: 'the House', meaning: 'House (the Kaʿbah)', root: 'ب ي ت', parts: 'ال + بَيْت', role: 'Noun (Majrur)', note: 'Pause drops -i.' }
+              ]
+            },
+            {
+              id: 's106_4',
+              arabic: 'الَّذِي أَطْعَمَهُمْ مِنْ جُوعٍ وَآمَنَهُمْ مِنْ خَوْفٍ',
+              translation: 'Who has fed them against hunger and made them safe from fear.',
+              words: [
+                { id: 's106_4_1', arabic: 'الَّذِي', translit: 'alladhī', literal: 'who', meaning: 'Who', root: '—', parts: 'Relative pronoun', note: 'Refers to رَبَّ.' },
+                { id: 's106_4_2', arabic: 'أَطْعَمَهُمْ', translit: 'aṭʿamahum', literal: 'fed them', meaning: 'Has fed them', root: 'ط ع م', parts: 'أَطْعَمَ + هُمْ', role: 'Past Verb + Pronoun', note: 'Form IV past verb.' },
+                { id: 's106_4_3', arabic: 'مِنْ', translit: 'min', literal: 'from', meaning: 'Against / from', root: '—', parts: 'مِنْ', role: 'Preposition', note: 'Invariable.' },
+                { id: 's106_4_4', arabic: 'جُوعٍ', translit: 'jūʿin', literal: 'hunger', meaning: 'Hunger', root: 'ج و ع', parts: 'جُوع', role: 'Noun (Majrur)', note: 'Genitive.' },
+                { id: 's106_4_5', arabic: 'وَآمَنَهُمْ', translit: 'wa-āmanahum', literal: 'and secured them', meaning: 'And made them safe', root: 'أ م ن', parts: 'وَ + آمَنَ + هُمْ', role: 'Conj + Verb + Pronoun', note: 'Form IV past verb.' },
+                { id: 's106_4_6', arabic: 'مِنْ', translit: 'min', literal: 'from', meaning: 'From', root: '—', parts: 'مِنْ', role: 'Preposition', note: 'Invariable.' },
+                { id: 's106_4_7', arabic: 'خَوْفٍ', translit: 'khawfin', pausalTranslit: 'khawf', pausalArabic: 'خَوْفْ', literal: 'fear', meaning: 'Fear', root: 'خ و ف', parts: 'خَوْف', role: 'Noun (Majrur)', note: 'Pause drops tanwīn.' }
+              ]
+            }
+          ]
+        },
+        {
+          id: 'surah_107_maun',
+          category: 'surah',
+          title: '107. Al-Maʿun (Small Kindnesses)',
+          arabicTitle: 'سورة الماعون',
+          description: 'Warnings against neglecting orphans, the needy, and sincerity in prayer.',
+          phrases: [
+            {
+              id: 's107_1',
+              arabic: 'أَرَأَيْتَ الَّذِي يُكَذِّبُ بِالدِّينِ',
+              translation: 'Have you seen the one who denies the Recompense?',
+              words: [
+                { id: 's107_1_1', arabic: 'أَرَأَيْتَ', translit: 'araʾayta', literal: 'have you seen', meaning: 'Have you seen', root: 'ر أ ي', parts: 'أَ + رَأَيْتَ', role: 'Question + Past Verb', note: '2ms past verb.' },
+                { id: 's107_1_2', arabic: 'الَّذِي', translit: 'alladhī', literal: 'the one who', meaning: 'The one who', root: '—', parts: 'Relative pronoun', note: 'Singular masculine.' },
+                { id: 's107_1_3', arabic: 'يُكَذِّبُ', translit: 'yukadhdhibu', literal: 'denies', meaning: 'Denies / rejects', root: 'ك ذ ب', parts: 'يُكَذِّبُ', role: 'Present Verb', note: 'Form II verb.' },
+                { id: 's107_1_4', arabic: 'بِالدِّينِ', translit: 'bid-dīni', pausalTranslit: 'bid-dīn', pausalArabic: 'بِالدِّينْ', literal: 'the recompense', meaning: 'The Day of Judgment', root: 'د ي ن', parts: 'بِـ + ال + دِين', role: 'Prep + Noun', note: 'Pause drops -i.' }
+              ]
+            },
+            {
+              id: 's107_2',
+              arabic: 'فَذَٰلِكَ الَّذِي يَدُعُّ الْيَتِيمَ',
+              translation: 'For that is the one who repulses the orphan.',
+              words: [
+                { id: 's107_2_1', arabic: 'فَذَٰلِكَ', translit: 'fa-dhālika', literal: 'so that is', meaning: 'For that is', root: '—', parts: 'فَـ + ذَٰلِكَ', role: 'Conj + Demonstrative', note: 'Points to the denier.' },
+                { id: 's107_2_2', arabic: 'الَّذِي', translit: 'alladhī', literal: 'the one who', meaning: 'The one who', root: '—', parts: 'Relative pronoun', note: 'Singular masculine.' },
+                { id: 's107_2_3', arabic: 'يَدُعُّ', translit: 'yaduʿʿu', literal: 'repulses harshly', meaning: 'Pushes away / repulses', root: 'د ع ع', parts: 'يَدُعُّ', role: 'Present Verb', note: 'Doubled root verb.' },
+                { id: 's107_2_4', arabic: 'الْيَتِيمَ', translit: 'al-yatīma', pausalTranslit: 'al-yatīm', pausalArabic: 'الْيَتِيمْ', literal: 'the orphan', meaning: 'The orphan', root: 'ي ت م', parts: 'ال + يَتِيم', role: 'Noun (Object)', note: 'Pause drops -a.' }
+              ]
+            },
+            {
+              id: 's107_3',
+              arabic: 'وَلَا يَحُضُّ عَلَىٰ طَعَامِ الْمِسْكِينِ',
+              translation: 'And does not encourage the feeding of the poor.',
+              words: [
+                { id: 's107_3_1', arabic: 'وَلَا', translit: 'wa-lā', literal: 'and not', meaning: 'And does not', root: '—', parts: 'وَ + لَا', role: 'Conj + Negation', note: 'Continues description.' },
+                { id: 's107_3_2', arabic: 'يَحُضُّ', translit: 'yaḥuḍḍu', literal: 'encourages', meaning: 'Encourage / urge', root: 'ح ض ض', parts: 'يَحُضُّ', role: 'Present Verb', note: 'Doubled root verb.' },
+                { id: 's107_3_3', arabic: 'عَلَىٰ', translit: 'ʿalā', literal: 'upon', meaning: 'Upon / to', root: 'ع ل و', parts: 'عَلَىٰ', role: 'Preposition', note: 'Invariable.' },
+                { id: 's107_3_4', arabic: 'طَعَامِ', translit: 'ṭaʿāmi', literal: 'feeding', meaning: 'Feeding / food of', root: 'ط ع م', parts: 'طَعَام', role: 'Noun (Majrur)', note: 'Iḍāfah construct.' },
+                { id: 's107_3_5', arabic: 'الْمِسْكِينِ', translit: 'al-miskīni', pausalTranslit: 'al-miskīn', pausalArabic: 'الْمِسْكِينْ', literal: 'the needy', meaning: 'The poor / needy', root: 'س ك ن', parts: 'ال + مِسْكِين', role: 'Noun (Majrur)', note: 'Pause drops -i.' }
+              ]
+            },
+            {
+              id: 's107_4',
+              arabic: 'فَوَيْلٌ لِلْمُصَلِّينَ',
+              translation: 'So woe to those who pray.',
+              words: [
+                { id: 's107_4_1', arabic: 'فَوَيْلٌ', translit: 'fa-waylun', literal: 'so woe', meaning: 'So woe', root: 'و ي ل', parts: 'فَـ + وَيْلٌ', role: 'Conj + Noun', note: 'Severe warning.' },
+                { id: 's107_4_2', arabic: 'لِلْمُصَلِّينَ', translit: 'lil-muṣallīna', pausalTranslit: 'lil-muṣallīn', pausalArabic: 'لِلْمُصَلِّينْ', literal: 'to the praying ones', meaning: 'To those who pray', root: 'ص ل و', parts: 'لِـ + ال + مُصَلِّينَ', role: 'Prep + Plural Noun', note: 'Pause drops -a.' }
+              ]
+            },
+            {
+              id: 's107_5',
+              arabic: 'الَّذِينَ هُمْ عَنْ صَلَاتِهِمْ سَاهُونَ',
+              translation: 'Who are heedless of their prayer.',
+              words: [
+                { id: 's107_5_1', arabic: 'الَّذِينَ', translit: 'alladhīna', literal: 'those who', meaning: 'Those who', root: '—', parts: 'Relative pronoun', note: 'Plural masculine.' },
+                { id: 's107_5_2', arabic: 'هُمْ', translit: 'hum', literal: 'they', meaning: 'They', root: '—', parts: 'Pronoun', note: 'Subject pronoun.' },
+                { id: 's107_5_3', arabic: 'عَنْ', translit: 'ʿan', literal: 'about / of', meaning: 'Of / about', root: '—', parts: 'Preposition', note: 'Used with heedlessness.' },
+                { id: 's107_5_4', arabic: 'صَلَاتِهِمْ', translit: 'ṣalātihim', literal: 'their prayer', meaning: 'Their prayer', root: 'ص ل و', parts: 'صَلَاة + هِمْ', role: 'Noun + Pronoun', note: 'Genitive after عَنْ.' },
+                { id: 's107_5_5', arabic: 'سَاهُونَ', translit: 'sāhūna', pausalTranslit: 'sāhūn', pausalArabic: 'سَاهُونْ', literal: 'heedless', meaning: 'Heedless / neglectful', root: 'س ه و', parts: 'سَاهٍ + ونَ', role: 'Plural Participle', note: 'Pause drops -a.' }
+              ]
+            },
+            {
+              id: 's107_6',
+              arabic: 'الَّذِينَ هُمْ يُرَاءُونَ',
+              translation: 'Those who make show [of their deeds].',
+              words: [
+                { id: 's107_6_1', arabic: 'الَّذِينَ', translit: 'alladhīna', literal: 'those who', meaning: 'Those who', root: '—', parts: 'Relative pronoun', note: 'Plural masculine.' },
+                { id: 's107_6_2', arabic: 'هُمْ', translit: 'hum', literal: 'they', meaning: 'They', root: '—', parts: 'Pronoun', note: 'Subject pronoun.' },
+                { id: 's107_6_3', arabic: 'يُرَاءُونَ', translit: 'yurāʾūna', pausalTranslit: 'yurāʾūn', pausalArabic: 'يُرَاءُونْ', literal: 'show off', meaning: 'Do deeds to be seen', root: 'ر أ ي', parts: 'يُرَاءُونَ (Form III)', role: 'Present Verb', note: 'Pause drops -a.' }
+              ]
+            },
+            {
+              id: 's107_7',
+              arabic: 'وَيَمْنَعُونَ الْمَاعُونَ',
+              translation: 'And withhold small kindnesses.',
+              words: [
+                { id: 's107_7_1', arabic: 'وَيَمْنَعُونَ', translit: 'wa-yamnaʿūna', literal: 'and they withhold', meaning: 'And withhold', root: 'م ن ع', parts: 'وَ + يَمْنَعُونَ', role: 'Conj + Present Verb', note: '3mp present verb.' },
+                { id: 's107_7_2', arabic: 'الْمَاعُونَ', translit: 'al-māʿūna', pausalTranslit: 'al-māʿūn', pausalArabic: 'الْمَاعُونْ', literal: 'small kindnesses', meaning: 'Small kindnesses / aid', root: 'م ع ن', parts: 'ال + مَاعُون', role: 'Noun (Object)', note: 'Pause drops -a.' }
+              ]
+            }
+          ]
+        },
+        {
+          id: 'surah_108_kawthar',
+          category: 'surah',
+          title: '108. Al-Kawthar (Abundance)',
+          arabicTitle: 'سورة الكوثر',
+          description: 'Glad tidings of abundant good granted to the Prophet ﷺ.',
+          phrases: [
+            {
+              id: 's108_1',
+              arabic: 'إِنَّا أَعْطَيْنَاكَ الْكَوْثَرَ',
+              translation: 'Indeed, We have granted you Al-Kawthar (abundance).',
+              words: [
+                { id: 's108_1_1', arabic: 'إِنَّا', translit: 'innā', literal: 'indeed We', meaning: 'Indeed, We', root: '—', parts: 'إِنَّ + نَا', role: 'Particle + Pronoun', note: 'Majestic plural.' },
+                { id: 's108_1_2', arabic: 'أَعْطَيْنَاكَ', translit: 'aʿṭaynāka', literal: 'We gave you', meaning: 'We have granted you', root: 'ع ط و', parts: 'أَعْطَيْنَا + كَ', role: 'Past Verb + Pronoun', note: 'Form IV past verb.' },
+                { id: 's108_1_3', arabic: 'الْكَوْثَرَ', translit: 'al-kawthara', pausalTranslit: 'al-kawthar', pausalArabic: 'الْكَوْثَرْ', literal: 'the abundance', meaning: 'Al-Kawthar / abundance', root: 'ك ث ر', parts: 'ال + كَوْثَر', role: 'Noun (Object)', note: 'Pause drops -a.' }
+              ]
+            },
+            {
+              id: 's108_2',
+              arabic: 'فَصَلِّ لِرَبِّكَ وَانْحَرْ',
+              translation: 'So pray to your Lord and sacrifice.',
+              words: [
+                { id: 's108_2_1', arabic: 'فَصَلِّ', translit: 'fa-ṣalli', literal: 'so pray', meaning: 'So pray', root: 'ص ل و', parts: 'فَـ + صَلِّ', role: 'Conj + Imperative', note: 'Form II command.' },
+                { id: 's108_2_2', arabic: 'لِرَبِّكَ', translit: 'li-rabbika', literal: 'to your Lord', meaning: 'To your Lord', root: 'ر ب ب', parts: 'لِـ + رَبِّ + كَ', role: 'Prep + Noun + Pronoun', note: 'Genitive after لِـ.' },
+                { id: 's108_2_3', arabic: 'وَانْحَرْ', translit: 'wanḥar', literal: 'and sacrifice', meaning: 'And sacrifice', root: 'ن ح ر', parts: 'وَ + انْحَرْ', role: 'Conj + Imperative', note: 'Command with sukūn.' }
+              ]
+            },
+            {
+              id: 's108_3',
+              arabic: 'إِنَّ شَانِئَكَ هُوَ الْأَبْتَرُ',
+              translation: 'Indeed, your enemy is the one cut off.',
+              words: [
+                { id: 's108_3_1', arabic: 'إِنَّ', translit: 'inna', literal: 'indeed', meaning: 'Indeed', root: '—', parts: 'Emphasis particle', note: 'Takes accusative noun.' },
+                { id: 's108_3_2', arabic: 'شَانِئَكَ', translit: 'shāniʾaka', literal: 'your hater', meaning: 'Your enemy / hater', root: 'ش ن أ', parts: 'شَانِئَ + كَ', role: 'Active Participle + Pronoun', note: 'Accusative after إِنَّ.' },
+                { id: 's108_3_3', arabic: 'هُوَ', translit: 'huwa', literal: 'he is', meaning: 'He is', root: '—', parts: 'Pronoun of separation', note: 'Adds emphasis.' },
+                { id: 's108_3_4', arabic: 'الْأَبْتَرُ', translit: 'al-abtaru', pausalTranslit: 'al-abtar', pausalArabic: 'الْأَبْتَرْ', literal: 'the cut off', meaning: 'Cut off (from legacy)', root: 'ب ت ر', parts: 'ال + أَبْتَر', role: 'Adjective', note: 'Pause drops -u.' }
+              ]
+            }
+          ]
+        },
+        {
+          id: 'surah_109_kafirun',
+          category: 'surah',
+          title: '109. Al-Kafirun (The Disbelievers)',
+          arabicTitle: 'سورة الكافرون',
+          description: 'A clear declaration of pure monotheism and freedom from shirk.',
+          phrases: [
+            {
+              id: 's109_1',
+              arabic: 'قُلْ يَا أَيُّهَا الْكَافِرُونَ',
+              translation: 'Say, "O disbelievers."',
+              words: [
+                { id: 's109_1_1', arabic: 'قُلْ', translit: 'qul', literal: 'say', meaning: 'Say', root: 'ق و ل', parts: 'قُلْ', role: 'Imperative Verb', note: 'Command addressed to the Prophet ﷺ.' },
+                { id: 's109_1_2', arabic: 'يَا', translit: 'yā', literal: 'O', meaning: 'O', root: '—', parts: 'Vocative particle', note: 'Calls attention.' },
+                { id: 's109_1_3', arabic: 'أَيُّهَا', translit: 'ayyuhā', literal: 'you who', meaning: 'O (vocative)', root: '—', parts: 'Vocative link', note: 'Used before definite nouns.' },
+                { id: 's109_1_4', arabic: 'الْكَافِرُونَ', translit: 'al-kāfirūna', pausalTranslit: 'al-kāfirūn', pausalArabic: 'الْكَافِرُونْ', literal: 'the disbelievers', meaning: 'The disbelievers', root: 'ك ف ر', parts: 'ال + كَافِر + ونَ', role: 'Plural Participle', note: 'Pause drops -a.' }
+              ]
+            },
+            {
+              id: 's109_2',
+              arabic: 'لَا أَعْبُدُ مَا تَعْبُدُونَ',
+              translation: 'I do not worship what you worship.',
+              words: [
+                { id: 's109_2_1', arabic: 'لَا', translit: 'lā', literal: 'not', meaning: 'I do not', root: '—', parts: 'Negation', note: 'Present negation.' },
+                { id: 's109_2_2', arabic: 'أَعْبُدُ', translit: 'aʿbudu', literal: 'I worship', meaning: 'Worship', root: 'ع ب د', parts: 'أَ + عْبُدُ', role: 'Present Verb', note: '1s present tense.' },
+                { id: 's109_2_3', arabic: 'مَا', translit: 'mā', literal: 'what', meaning: 'What', root: '—', parts: 'Relative pronoun', note: 'Invariable.' },
+                { id: 's109_2_4', arabic: 'تَعْبُدُونَ', translit: 'taʿbudūna', pausalTranslit: 'taʿbudūn', pausalArabic: 'تَعْبُدُونْ', literal: 'you worship', meaning: 'You worship', root: 'ع ب د', parts: 'تَ + عْبُدُونَ', role: 'Present Verb', note: 'Pause drops -a.' }
+              ]
+            },
+            {
+              id: 's109_3',
+              arabic: 'وَلَا أَنْتُمْ عَابِدُونَ مَا أَعْبُدُ',
+              translation: 'Nor are you worshippers of what I worship.',
+              words: [
+                { id: 's109_3_1', arabic: 'وَلَا', translit: 'wa-lā', literal: 'and not', meaning: 'Nor', root: '—', parts: 'وَ + لَا', role: 'Conj + Negation', note: 'Continues negation.' },
+                { id: 's109_3_2', arabic: 'أَنْتُمْ', translit: 'antum', literal: 'you (pl)', meaning: 'Are you', root: '—', parts: 'Pronoun', note: '2mp subject.' },
+                { id: 's109_3_3', arabic: 'عَابِدُونَ', translit: 'ʿābidūna', literal: 'worshippers', meaning: 'Worshippers of', root: 'ع ب د', parts: 'عَابِد + ونَ', role: 'Plural Participle', note: 'Nominative plural.' },
+                { id: 's109_3_4', arabic: 'مَا', translit: 'mā', literal: 'what', meaning: 'What', root: '—', parts: 'Relative pronoun', note: 'Invariable.' },
+                { id: 's109_3_5', arabic: 'أَعْبُدُ', translit: 'aʿbudu', pausalTranslit: 'aʿbud', pausalArabic: 'أَعْبُدْ', literal: 'I worship', meaning: 'I worship', root: 'ع ب د', parts: 'أَ + عْبُدُ', role: 'Present Verb', note: 'Pause drops -u.' }
+              ]
+            },
+            {
+              id: 's109_4',
+              arabic: 'لَكُمْ دِينُكُمْ وَلِيَ دِينِ',
+              translation: 'For you is your religion, and for me is my religion.',
+              words: [
+                { id: 's109_4_1', arabic: 'لَكُمْ', translit: 'lakum', literal: 'for you', meaning: 'For you', root: '—', parts: 'لَـ + كُمْ', role: 'Prep + Pronoun', note: '2mp pronoun.' },
+                { id: 's109_4_2', arabic: 'دِينُكُمْ', translit: 'dīnukum', literal: 'your religion', meaning: 'Your religion', root: 'د ي ن', parts: 'دِينُ + كُمْ', role: 'Noun + Pronoun', note: 'Nominative.' },
+                { id: 's109_4_3', arabic: 'وَلِيَ', translit: 'wa-liya', literal: 'and for me', meaning: 'And for me', root: '—', parts: 'وَ + لِـ + يَ', role: 'Conj + Prep + Pronoun', note: '1s pronoun.' },
+                { id: 's109_4_4', arabic: 'دِينِ', translit: 'dīni', pausalTranslit: 'dīn', pausalArabic: 'دِينْ', literal: 'my religion', meaning: 'My religion', root: 'د ي ن', parts: 'دِين + ي (dropped)', role: 'Noun', note: 'Pause is dīn.' }
+              ]
+            }
+          ]
+        },
+        {
+          id: 'surah_110_nasr',
+          category: 'surah',
+          title: '110. An-Nasr (Divine Help)',
+          arabicTitle: 'سورة النصر',
+          description: 'Victory, people entering Islam in multitudes, and turning to Allah in praise.',
+          phrases: [
+            {
+              id: 's110_1',
+              arabic: 'إِذَا جَاءَ نَصْرُ اللَّهِ وَالْفَتْحُ',
+              translation: 'When the victory of Allah has come and the conquest.',
+              words: [
+                { id: 's110_1_1', arabic: 'إِذَا', translit: 'idhā', literal: 'when', meaning: 'When', root: '—', parts: 'Conditional adverb', note: 'Introduces a certain event.' },
+                { id: 's110_1_2', arabic: 'جَاءَ', translit: 'jāʾa', literal: 'came', meaning: 'Has come', root: 'ج ي أ', parts: 'جَاءَ', role: 'Past Verb', note: '3ms past verb.' },
+                { id: 's110_1_3', arabic: 'نَصْرُ', translit: 'naṣru', literal: 'help / victory', meaning: 'Victory / help of', root: 'ن ص ر', parts: 'نَصْرُ', role: 'Noun (Subject)', note: 'Nominative.' },
+                { id: 's110_1_4', arabic: 'اللَّهِ', translit: 'Allāhi', literal: 'of Allah', meaning: 'Allah', root: 'أ ل ه', parts: 'ال + إِلَٰه', role: 'Proper Noun (Majrur)', note: 'Genitive.' },
+                { id: 's110_1_5', arabic: 'وَالْفَتْحُ', translit: 'wal-fatḥu', pausalTranslit: 'wal-fatḥ', pausalArabic: 'وَالْفَتْحْ', literal: 'and the opening', meaning: 'And the conquest', root: 'ف ت ح', parts: 'وَ + ال + فَتْح', role: 'Conj + Noun', note: 'Pause drops -u.' }
+              ]
+            },
+            {
+              id: 's110_2',
+              arabic: 'وَرَأَيْتَ النَّاسَ يَدْخُلُونَ فِي دِينِ اللَّهِ أَفْوَاجًا',
+              translation: 'And you see the people entering into the religion of Allah in multitudes.',
+              words: [
+                { id: 's110_2_1', arabic: 'وَرَأَيْتَ', translit: 'wa-raʾayta', literal: 'and you saw', meaning: 'And you see', root: 'ر أ ي', parts: 'وَ + رَأَيْتَ', role: 'Conj + Past Verb', note: '2ms past tense.' },
+                { id: 's110_2_2', arabic: 'النَّاسَ', translit: 'an-nāsa', literal: 'the people', meaning: 'The people', root: 'أ ن س', parts: 'ال + نَاس', role: 'Noun (Object)', note: 'Accusative.' },
+                { id: 's110_2_3', arabic: 'يَدْخُلُونَ', translit: 'yadkhulūna', literal: 'entering', meaning: 'Entering', root: 'د خ ل', parts: 'يَدْخُلُونَ', role: 'Present Verb', note: '3mp present verb.' },
+                { id: 's110_2_4', arabic: 'فِي', translit: 'fī', literal: 'into', meaning: 'Into', root: '—', parts: 'Preposition', note: 'Invariable.' },
+                { id: 's110_2_5', arabic: 'دِينِ', translit: 'dīni', literal: 'religion', meaning: 'The religion of', root: 'د ي ن', parts: 'دِينِ', role: 'Noun (Majrur)', note: 'Genitive.' },
+                { id: 's110_2_6', arabic: 'اللَّهِ', translit: 'Allāhi', literal: 'of Allah', meaning: 'Allah', root: 'أ ل ه', parts: 'ال + إِلَٰه', role: 'Proper Noun (Majrur)', note: 'Genitive.' },
+                { id: 's110_2_7', arabic: 'أَفْوَاجًا', translit: 'afwājan', pausalTranslit: 'afwājā', pausalArabic: 'أَفْوَاجَا', literal: 'in troops', meaning: 'In multitudes / waves', root: 'ف و ج', parts: 'أَفْوَاجًا', role: 'Adverb (Ḥāl)', note: 'Madd ʿiwaḍ at pause: afwājā.' }
+              ]
+            },
+            {
+              id: 's110_3',
+              arabic: 'فَسَبِّحْ بِحَمْدِ رَبِّكَ وَاسْتَغْفِرْهُ إِنَّهُ كَانَ تَوَّابًا',
+              translation: 'Then exalt Him with praise of your Lord and ask forgiveness of Him. Indeed, He is ever Accepting of repentance.',
+              words: [
+                { id: 's110_3_1', arabic: 'فَسَبِّحْ', translit: 'fa-sabbiḥ', literal: 'so glorify', meaning: 'Then exalt / glorify', root: 'س ب ح', parts: 'فَـ + سَبِّحْ', role: 'Conj + Imperative', note: 'Form II command.' },
+                { id: 's110_3_2', arabic: 'بِحَمْدِ', translit: 'bi-ḥamdi', literal: 'with praise', meaning: 'With praise of', root: 'ح م د', parts: 'بِـ + حَمْدِ', role: 'Prep + Noun', note: 'Genitive.' },
+                { id: 's110_3_3', arabic: 'رَبِّكَ', translit: 'rabbika', literal: 'your Lord', meaning: 'Your Lord', root: 'ر ب ب', parts: 'رَبِّ + كَ', role: 'Noun + Pronoun', note: 'Genitive.' },
+                { id: 's110_3_4', arabic: 'وَاسْتَغْفِرْهُ', translit: 'wastaghfirhu', literal: 'and seek His forgiveness', meaning: 'And ask His forgiveness', root: 'غ ف ر', parts: 'وَ + اسْتَغْفِرْ + هُ', role: 'Conj + Imperative + Pronoun', note: 'Form X command.' },
+                { id: 's110_3_5', arabic: 'إِنَّهُ', translit: 'innahu', literal: 'indeed He', meaning: 'Indeed, He', root: '—', parts: 'إِنَّ + هُ', role: 'Particle + Pronoun', note: 'Emphasis.' },
+                { id: 's110_3_6', arabic: 'كَانَ', translit: 'kāna', literal: 'was/is ever', meaning: 'Is ever', root: 'ك و ن', parts: 'كَانَ', role: 'Past Verb', note: 'Denotes permanence here.' },
+                { id: 's110_3_7', arabic: 'تَوَّابًا', translit: 'tawwāban', pausalTranslit: 'tawwābā', pausalArabic: 'تَوَّابَا', literal: 'oft-relenting', meaning: 'Accepting of repentance', root: 'ت و ب', parts: 'تَوَّابًا', role: 'Intensive Adjective', note: 'Madd ʿiwaḍ at pause: tawwābā.' }
+              ]
+            }
+          ]
+        },
+        {
+          id: 'surah_111_masad',
+          category: 'surah',
+          title: '111. Al-Masad (The Palm Fiber)',
+          arabicTitle: 'سورة المسد',
+          description: 'The fate of Abū Lahab and his wife for opposing the message.',
+          phrases: [
+            {
+              id: 's111_1',
+              arabic: 'تَبَّتْ يَدَا أَبِي لَهَبٍ وَتَبَّ',
+              translation: 'May the hands of Abu Lahab be ruined, and ruined is he.',
+              words: [
+                { id: 's111_1_1', arabic: 'تَبَّتْ', translit: 'tabbat', literal: 'perished', meaning: 'May be ruined', root: 'ت ب ب', parts: 'تَبَّتْ', role: 'Past Verb', note: 'Feminine to agree with يَدَا.' },
+                { id: 's111_1_2', arabic: 'يَدَا', translit: 'yadā', literal: 'two hands', meaning: 'The hands of', root: 'ي د ي', parts: 'يَدَا (dual)', role: 'Dual Noun', note: 'Nūn dropped in iḍāfah.' },
+                { id: 's111_1_3', arabic: 'أَبِي', translit: 'abī', literal: 'father of', meaning: 'Abu', root: 'أ ب و', parts: 'أَبِي (genitive)', role: 'Noun (Majrur)', note: 'Part of kunyah.' },
+                { id: 's111_1_4', arabic: 'لَهَبٍ', translit: 'lahabin', literal: 'flame', meaning: 'Lahab', root: 'ل ه ب', parts: 'لَهَبٍ', role: 'Noun (Majrur)', note: 'Genitive.' },
+                { id: 's111_1_5', arabic: 'وَتَبَّ', translit: 'wa-tabba', pausalTranslit: 'wa-tabb', pausalArabic: 'وَتَبّْ', literal: 'and he perished', meaning: 'And ruined is he', root: 'ت ب ب', parts: 'وَ + تَبَّ', role: 'Conj + Past Verb', note: 'Pause drops -a.' }
+              ]
+            },
+            {
+              id: 's111_2',
+              arabic: 'مَا أَغْنَىٰ عَنْهُ مَالُهُ وَمَا كَسَبَ',
+              translation: 'His wealth will not avail him or that which he gained.',
+              words: [
+                { id: 's111_2_1', arabic: 'مَا', translit: 'mā', literal: 'not', meaning: 'Not', root: '—', parts: 'Negation', note: 'Negates past verb.' },
+                { id: 's111_2_2', arabic: 'أَغْنَىٰ', translit: 'aghnā', literal: 'availed', meaning: 'Will avail / benefit', root: 'غ ن ي', parts: 'أَغْنَىٰ', role: 'Past Verb', note: 'Form IV verb.' },
+                { id: 's111_2_3', arabic: 'عَنْهُ', translit: 'ʿanhu', literal: 'for him', meaning: 'Him', root: '—', parts: 'عَنْ + هُ', role: 'Prep + Pronoun', note: '3ms pronoun.' },
+                { id: 's111_2_4', arabic: 'مَالُهُ', translit: 'māluhu', literal: 'his wealth', meaning: 'His wealth', root: 'م و ل', parts: 'مَالُ + هُ', role: 'Noun + Pronoun', note: 'Subject.' },
+                { id: 's111_2_5', arabic: 'وَمَا', translit: 'wa-mā', literal: 'and what', meaning: 'Or what', root: '—', parts: 'وَ + مَا', role: 'Conj + Pronoun', note: 'Relative pronoun.' },
+                { id: 's111_2_6', arabic: 'كَسَبَ', translit: 'kasaba', pausalTranslit: 'kasab', pausalArabic: 'كَسَبْ', literal: 'he earned', meaning: 'He gained / earned', root: 'ك س ب', parts: 'كَسَبَ', role: 'Past Verb', note: 'Pause drops -a.' }
+              ]
+            },
+            {
+              id: 's111_3',
+              arabic: 'سَيَصْلَىٰ نَارًا ذَاتَ لَهَبٍ',
+              translation: 'He will burn in a Fire of blazing flame.',
+              words: [
+                { id: 's111_3_1', arabic: 'سَيَصْلَىٰ', translit: 'sayaṣlā', literal: 'he will burn', meaning: 'He will burn in', root: 'ص ل ي', parts: 'سَـ + يَصْلَىٰ', role: 'Future Verb', note: 'Prefix سَـ marks future.' },
+                { id: 's111_3_2', arabic: 'نَارًا', translit: 'nāran', literal: 'a fire', meaning: 'A Fire', root: 'ن و ر', parts: 'نَارًا', role: 'Noun (Object)', note: 'Accusative.' },
+                { id: 's111_3_3', arabic: 'ذَاتَ', translit: 'dhāta', literal: 'possessing', meaning: 'Full of / of', root: '—', parts: 'ذَاتَ', role: 'Feminine Noun', note: 'Agrees with نَارًا.' },
+                { id: 's111_3_4', arabic: 'لَهَبٍ', translit: 'lahabin', pausalTranslit: 'lahab', pausalArabic: 'لَهَبْ', literal: 'flame', meaning: 'Blazing flame', root: 'ل ه ب', parts: 'لَهَبٍ', role: 'Noun (Majrur)', note: 'Pause drops tanwīn.' }
+              ]
+            },
+            {
+              id: 's111_4',
+              arabic: 'وَامْرَأَتُهُ حَمَّالَةَ الْحَطَبِ',
+              translation: 'And his wife [as well], the carrier of firewood.',
+              words: [
+                { id: 's111_4_1', arabic: 'وَامْرَأَتُهُ', translit: 'wamraʾatuhu', literal: 'and his wife', meaning: 'And his wife', root: 'م ر أ', parts: 'وَ + امْرَأَة + هُ', role: 'Conj + Noun + Pronoun', note: 'Refers to Umm Jamīl.' },
+                { id: 's111_4_2', arabic: 'حَمَّالَةَ', translit: 'ḥammālata', literal: 'carrier of', meaning: 'The carrier of', root: 'ح م ل', parts: 'حَمَّالَةَ', role: 'Intensive Noun', note: 'Form for habitual action.' },
+                { id: 's111_4_3', arabic: 'الْحَطَبِ', translit: 'al-ḥaṭabi', pausalTranslit: 'al-ḥaṭab', pausalArabic: 'الْحَطَبْ', literal: 'the firewood', meaning: 'Firewood', root: 'ح ط ب', parts: 'ال + حَطَب', role: 'Noun (Majrur)', note: 'Pause drops -i.' }
+              ]
+            },
+            {
+              id: 's111_5',
+              arabic: 'فِي جِيدِهَا حَبْلٌ مِنْ مَسَدٍ',
+              translation: 'Around her neck is a rope of palm fiber.',
+              words: [
+                { id: 's111_5_1', arabic: 'فِي', translit: 'fī', literal: 'in / on', meaning: 'Around', root: '—', parts: 'Preposition', note: 'Invariable.' },
+                { id: 's111_5_2', arabic: 'جِيدِهَا', translit: 'jīdihā', literal: 'her neck', meaning: 'Her neck', root: 'ج ي د', parts: 'جِيد + هَا', role: 'Noun + Pronoun', note: 'Genitive.' },
+                { id: 's111_5_3', arabic: 'حَبْلٌ', translit: 'ḥablun', literal: 'a rope', meaning: 'A rope', root: 'ح ب ل', parts: 'حَبْلٌ', role: 'Noun (Subject)', note: 'Nominative.' },
+                { id: 's111_5_4', arabic: 'مِنْ', translit: 'min', literal: 'of / from', meaning: 'Of', root: '—', parts: 'Preposition', note: 'Indicates material.' },
+                { id: 's111_5_5', arabic: 'مَسَدٍ', translit: 'masadin', pausalTranslit: 'masad', pausalArabic: 'مَسَدْ', literal: 'palm fiber', meaning: 'Twisted palm fiber', root: 'م س د', parts: 'مَسَدٍ', role: 'Noun (Majrur)', note: 'Pause drops tanwīn.' }
+              ]
+            }
+          ]
+        },
+        {
+          id: 'surah_112_ikhlas',
+          category: 'surah',
+          title: '112. Al-Ikhlas (Sincerity)',
+          arabicTitle: 'سورة الإخلاص',
+          description: 'The purest declaration of the absolute Oneness of Allah.',
+          phrases: [
+            {
+              id: 's112_1',
+              arabic: 'قُلْ هُوَ اللَّهُ أَحَدٌ',
+              translation: 'Say, "He is Allah, [who is] One."',
+              words: [
+                { id: 's112_1_1', arabic: 'قُلْ', translit: 'qul', literal: 'say', meaning: 'Say', root: 'ق و ل', parts: 'قُلْ', role: 'Imperative Verb', note: 'Command.' },
+                { id: 's112_1_2', arabic: 'هُوَ', translit: 'huwa', literal: 'He', meaning: 'He is', root: '—', parts: 'Pronoun', note: 'Subject.' },
+                { id: 's112_1_3', arabic: 'اللَّهُ', translit: 'Allāhu', literal: 'Allah', meaning: 'Allah', root: 'أ ل ه', parts: 'ال + إِلَٰه', role: 'Proper Noun', note: 'Nominative.' },
+                { id: 's112_1_4', arabic: 'أَحَدٌ', translit: 'aḥadun', pausalTranslit: 'aḥad', pausalArabic: 'أَحَدْ', literal: 'One', meaning: 'One / Unique', root: 'أ ح د', parts: 'أَحَدٌ', role: 'Noun / Adjective', note: 'Pause drops tanwīn.' }
+              ]
+            },
+            {
+              id: 's112_2',
+              arabic: 'اللَّهُ الصَّمَدُ',
+              translation: 'Allah, the Eternal Refuge.',
+              words: [
+                { id: 's112_2_1', arabic: 'اللَّهُ', translit: 'Allāhu', literal: 'Allah', meaning: 'Allah', root: 'أ ل ه', parts: 'ال + إِلَٰه', role: 'Proper Noun', note: 'Subject.' },
+                { id: 's112_2_2', arabic: 'الصَّمَدُ', translit: 'aṣ-ṣamadu', pausalTranslit: 'aṣ-ṣamad', pausalArabic: 'الصَّمَدْ', literal: 'the Eternal Refuge', meaning: 'The Eternal, Self-Sufficient', root: 'ص م د', parts: 'ال + صَمَد', role: 'Noun / Attribute', note: 'Pause drops -u.' }
+              ]
+            },
+            {
+              id: 's112_3',
+              arabic: 'لَمْ يَلِدْ وَلَمْ يُولَدْ',
+              translation: 'He neither begets nor is born.',
+              words: [
+                { id: 's112_3_1', arabic: 'لَمْ', translit: 'lam', literal: 'did not', meaning: 'He neither', root: '—', parts: 'Negation', note: 'Jussive negation.' },
+                { id: 's112_3_2', arabic: 'يَلِدْ', translit: 'yalid', literal: 'beget', meaning: 'Begets', root: 'و ل د', parts: 'يَلِدْ', role: 'Present Verb (Jussive)', note: 'Active.' },
+                { id: 's112_3_3', arabic: 'وَلَمْ', translit: 'wa-lam', literal: 'and not', meaning: 'Nor', root: '—', parts: 'وَ + لَمْ', role: 'Conj + Negation', note: 'Jussive negation.' },
+                { id: 's112_3_4', arabic: 'يُولَدْ', translit: 'yūlad', pausalTranslit: 'yūlad', pausalArabic: 'يُولَدْ', literal: 'is born', meaning: 'Is born', root: 'و ل د', parts: 'يُولَدْ (passive)', role: 'Passive Verb (Jussive)', note: 'Ends in sukūn.' }
+              ]
+            },
+            {
+              id: 's112_4',
+              arabic: 'وَلَمْ يَكُنْ لَهُ كُفُوًا أَحَدٌ',
+              translation: 'Nor is there to Him any equivalent.',
+              words: [
+                { id: 's112_4_1', arabic: 'وَلَمْ', translit: 'wa-lam', literal: 'and not', meaning: 'And not', root: '—', parts: 'وَ + لَمْ', role: 'Conj + Negation', note: 'Jussive.' },
+                { id: 's112_4_2', arabic: 'يَكُنْ', translit: 'yakun', literal: 'there is', meaning: 'Is there', root: 'ك و ن', parts: 'يَكُنْ', role: 'Present Verb (Jussive)', note: 'Shortened from يَكُونُ.' },
+                { id: 's112_4_3', arabic: 'لَهُ', translit: 'lahu', literal: 'to Him', meaning: 'To Him', root: '—', parts: 'لَـ + هُ', role: 'Prep + Pronoun', note: 'Refers to Allah.' },
+                { id: 's112_4_4', arabic: 'كُفُوًا', translit: 'kufuwan', literal: 'equivalent', meaning: 'Equal / equivalent', root: 'ك ف أ', parts: 'كُفُوًا', role: 'Noun (Accusative)', note: 'Predicate of يَكُنْ.' },
+                { id: 's112_4_5', arabic: 'أَحَدٌ', translit: 'aḥadun', pausalTranslit: 'aḥad', pausalArabic: 'أَحَدْ', literal: 'anyone', meaning: 'Anyone / any', root: 'أ ح د', parts: 'أَحَدٌ', role: 'Noun (Subject)', note: 'Pause drops tanwīn.' }
+              ]
+            }
+          ]
+        },
+        {
+          id: 'surah_113_falaq',
+          category: 'surah',
+          title: '113. Al-Falaq (The Daybreak)',
+          arabicTitle: 'سورة الفلق',
+          description: 'Seeking refuge in the Lord of daybreak from all outward harms.',
+          phrases: [
+            {
+              id: 's113_1',
+              arabic: 'قُلْ أَعُوذُ بِرَبِّ الْفَلَقِ',
+              translation: 'Say, "I seek refuge in the Lord of daybreak."',
+              words: [
+                { id: 's113_1_1', arabic: 'قُلْ', translit: 'qul', literal: 'say', meaning: 'Say', root: 'ق و ل', parts: 'قُلْ', role: 'Imperative', note: 'Command.' },
+                { id: 's113_1_2', arabic: 'أَعُوذُ', translit: 'aʿūdhu', literal: 'I seek refuge', meaning: 'I seek refuge', root: 'ع و ذ', parts: 'أَعُوذُ', role: 'Present Verb', note: '1s present.' },
+                { id: 's113_1_3', arabic: 'بِرَبِّ', translit: 'bi-rabbi', literal: 'in the Lord', meaning: 'In the Lord of', root: 'ر ب ب', parts: 'بِـ + رَبِّ', role: 'Prep + Noun', note: 'Genitive.' },
+                { id: 's113_1_4', arabic: 'الْفَلَقِ', translit: 'al-falaqi', pausalTranslit: 'al-falaq', pausalArabic: 'الْفَلَقْ', literal: 'the daybreak', meaning: 'Daybreak', root: 'ف ل ق', parts: 'ال + فَلَق', role: 'Noun (Majrur)', note: 'Pause drops -i.' }
+              ]
+            },
+            {
+              id: 's113_2',
+              arabic: 'مِنْ شَرِّ مَا خَلَقَ',
+              translation: 'From the evil of that which He created.',
+              words: [
+                { id: 's113_2_1', arabic: 'مِنْ', translit: 'min', literal: 'from', meaning: 'From', root: '—', parts: 'Preposition', note: 'Invariable.' },
+                { id: 's113_2_2', arabic: 'شَرِّ', translit: 'sharri', literal: 'evil', meaning: 'The evil of', root: 'ش ر ر', parts: 'شَرِّ', role: 'Noun (Majrur)', note: 'Genitive.' },
+                { id: 's113_2_3', arabic: 'مَا', translit: 'mā', literal: 'what', meaning: 'That which', root: '—', parts: 'Relative pronoun', note: 'Invariable.' },
+                { id: 's113_2_4', arabic: 'خَلَقَ', translit: 'khalaqa', pausalTranslit: 'khalaq', pausalArabic: 'خَلَقْ', literal: 'He created', meaning: 'He created', root: 'خ ل ق', parts: 'خَلَقَ', role: 'Past Verb', note: 'Pause drops -a.' }
+              ]
+            },
+            {
+              id: 's113_3',
+              arabic: 'وَمِنْ شَرِّ غَاسِقٍ إِذَا وَقَبَ',
+              translation: 'And from the evil of darkness when it settles.',
+              words: [
+                { id: 's113_3_1', arabic: 'وَمِنْ', translit: 'wa-min', literal: 'and from', meaning: 'And from', root: '—', parts: 'وَ + مِنْ', role: 'Conj + Prep', note: 'Continues list.' },
+                { id: 's113_3_2', arabic: 'شَرِّ', translit: 'sharri', literal: 'evil', meaning: 'The evil of', root: 'ش ر ر', parts: 'شَرِّ', role: 'Noun (Majrur)', note: 'Genitive.' },
+                { id: 's113_3_3', arabic: 'غَاسِقٍ', translit: 'ghāsiqin', literal: 'darkness', meaning: 'Darkness / night', root: 'غ س ق', parts: 'غَاسِقٍ', role: 'Active Participle', note: 'Genitive.' },
+                { id: 's113_3_4', arabic: 'إِذَا', translit: 'idhā', literal: 'when', meaning: 'When', root: '—', parts: 'Adverb', note: 'Temporal.' },
+                { id: 's113_3_5', arabic: 'وَقَبَ', translit: 'waqaba', pausalTranslit: 'waqab', pausalArabic: 'وَقَبْ', literal: 'it settles', meaning: 'It settles / deepens', root: 'و ق ب', parts: 'وَقَبَ', role: 'Past Verb', note: 'Pause drops -a.' }
+              ]
+            },
+            {
+              id: 's113_4',
+              arabic: 'وَمِنْ شَرِّ النَّفَّاثَاتِ فِي الْعُقَدِ',
+              translation: 'And from the evil of the blowers in knots.',
+              words: [
+                { id: 's113_4_1', arabic: 'وَمِنْ', translit: 'wa-min', literal: 'and from', meaning: 'And from', root: '—', parts: 'وَ + مِنْ', role: 'Conj + Prep', note: 'Continues list.' },
+                { id: 's113_4_2', arabic: 'شَرِّ', translit: 'sharri', literal: 'evil', meaning: 'The evil of', root: 'ش ر ر', parts: 'شَرِّ', role: 'Noun (Majrur)', note: 'Genitive.' },
+                { id: 's113_4_3', arabic: 'النَّفَّاثَاتِ', translit: 'an-naffāthāti', literal: 'the blowers', meaning: 'Those who blow', root: 'ن ف ث', parts: 'ال + نَفَّاثَاتِ', role: 'Plural Noun', note: 'Sound feminine plural.' },
+                { id: 's113_4_4', arabic: 'فِي', translit: 'fī', literal: 'in', meaning: 'In', root: '—', parts: 'Preposition', note: 'Invariable.' },
+                { id: 's113_4_5', arabic: 'الْعُقَدِ', translit: 'al-ʿuqadi', pausalTranslit: 'al-ʿuqad', pausalArabic: 'الْعُقَدْ', literal: 'the knots', meaning: 'The knots', root: 'ع ق د', parts: 'ال + عُقَد', role: 'Plural Noun', note: 'Pause drops -i.' }
+              ]
+            },
+            {
+              id: 's113_5',
+              arabic: 'وَمِنْ شَرِّ حَاسِدٍ إِذَا حَسَدَ',
+              translation: 'And from the evil of an envier when he envies.',
+              words: [
+                { id: 's113_5_1', arabic: 'وَمِنْ', translit: 'wa-min', literal: 'and from', meaning: 'And from', root: '—', parts: 'وَ + مِنْ', role: 'Conj + Prep', note: 'Continues list.' },
+                { id: 's113_5_2', arabic: 'شَرِّ', translit: 'sharri', literal: 'evil', meaning: 'The evil of', root: 'ش ر ر', parts: 'شَرِّ', role: 'Noun (Majrur)', note: 'Genitive.' },
+                { id: 's113_5_3', arabic: 'حَاسِدٍ', translit: 'ḥāsidin', literal: 'an envier', meaning: 'An envier', root: 'ح س د', parts: 'حَاسِدٍ', role: 'Active Participle', note: 'Genitive.' },
+                { id: 's113_5_4', arabic: 'إِذَا', translit: 'idhā', literal: 'when', meaning: 'When', root: '—', parts: 'Adverb', note: 'Temporal.' },
+                { id: 's113_5_5', arabic: 'حَسَدَ', translit: 'ḥasada', pausalTranslit: 'ḥasad', pausalArabic: 'حَسَدْ', literal: 'he envies', meaning: 'He envies', root: 'ح س د', parts: 'حَسَدَ', role: 'Past Verb', note: 'Pause drops -a.' }
+              ]
+            }
+          ]
+        },
+        {
+          id: 'surah_114_nas',
+          category: 'surah',
+          title: '114. An-Nas (Mankind)',
+          arabicTitle: 'سورة الناس',
+          description: 'Seeking refuge in the Lord, King, and God of mankind from inward whispering.',
+          phrases: [
+            {
+              id: 's114_1',
+              arabic: 'قُلْ أَعُوذُ بِرَبِّ النَّاسِ',
+              translation: 'Say, "I seek refuge in the Lord of mankind."',
+              words: [
+                { id: 's114_1_1', arabic: 'قُلْ', translit: 'qul', literal: 'say', meaning: 'Say', root: 'ق و ل', parts: 'قُلْ', role: 'Imperative', note: 'Command.' },
+                { id: 's114_1_2', arabic: 'أَعُوذُ', translit: 'aʿūdhu', literal: 'I seek refuge', meaning: 'I seek refuge', root: 'ع و ذ', parts: 'أَعُوذُ', role: 'Present Verb', note: '1s present.' },
+                { id: 's114_1_3', arabic: 'بِرَبِّ', translit: 'bi-rabbi', literal: 'in the Lord', meaning: 'In the Lord of', root: 'ر ب ب', parts: 'بِـ + رَبِّ', role: 'Prep + Noun', note: 'Genitive.' },
+                { id: 's114_1_4', arabic: 'النَّاسِ', translit: 'an-nāsi', pausalTranslit: 'an-nās', pausalArabic: 'النَّاسْ', literal: 'mankind', meaning: 'Mankind', root: 'أ ن س', parts: 'ال + نَاس', role: 'Noun (Majrur)', note: 'Pause drops -i.' }
+              ]
+            },
+            {
+              id: 's114_2',
+              arabic: 'مَلِكِ النَّاسِ',
+              translation: 'The Sovereign of mankind.',
+              words: [
+                { id: 's114_2_1', arabic: 'مَلِكِ', translit: 'maliki', literal: 'King / Sovereign', meaning: 'The Sovereign of', root: 'م ل ك', parts: 'مَلِكِ', role: 'Noun (Apposition)', note: 'Genitive.' },
+                { id: 's114_2_2', arabic: 'النَّاسِ', translit: 'an-nāsi', pausalTranslit: 'an-nās', pausalArabic: 'النَّاسْ', literal: 'mankind', meaning: 'Mankind', root: 'أ ن س', parts: 'ال + نَاس', role: 'Noun (Majrur)', note: 'Pause drops -i.' }
+              ]
+            },
+            {
+              id: 's114_3',
+              arabic: 'إِلَٰهِ النَّاسِ',
+              translation: 'The God of mankind.',
+              words: [
+                { id: 's114_3_1', arabic: 'إِلَٰهِ', translit: 'ilāhi', literal: 'God', meaning: 'The God of', root: 'أ ل ه', parts: 'إِلَٰهِ', role: 'Noun (Apposition)', note: 'Genitive.' },
+                { id: 's114_3_2', arabic: 'النَّاسِ', translit: 'an-nāsi', pausalTranslit: 'an-nās', pausalArabic: 'النَّاسْ', literal: 'mankind', meaning: 'Mankind', root: 'أ ن س', parts: 'ال + نَاس', role: 'Noun (Majrur)', note: 'Pause drops -i.' }
+              ]
+            },
+            {
+              id: 's114_4',
+              arabic: 'مِنْ شَرِّ الْوَسْوَاسِ الْخَنَّاسِ',
+              translation: 'From the evil of the retreating whisperer.',
+              words: [
+                { id: 's114_4_1', arabic: 'مِنْ', translit: 'min', literal: 'from', meaning: 'From', root: '—', parts: 'Preposition', note: 'Invariable.' },
+                { id: 's114_4_2', arabic: 'شَرِّ', translit: 'sharri', literal: 'evil', meaning: 'The evil of', root: 'ش ر ر', parts: 'شَرِّ', role: 'Noun (Majrur)', note: 'Genitive.' },
+                { id: 's114_4_3', arabic: 'الْوَسْوَاسِ', translit: 'al-waswāsi', literal: 'the whisperer', meaning: 'The whisperer', root: 'و س و س', parts: 'ال + وَسْوَاس', role: 'Noun (Majrur)', note: 'Quadriliteral root.' },
+                { id: 's114_4_4', arabic: 'الْخَنَّاسِ', translit: 'al-khannāsi', pausalTranslit: 'al-khannās', pausalArabic: 'الْخَنَّاسْ', literal: 'the retreating one', meaning: 'The retreating one', root: 'خ ن س', parts: 'ال + خَنَّاس', role: 'Adjective', note: 'Retreats upon remembrance of Allah.' }
+              ]
+            },
+            {
+              id: 's114_5',
+              arabic: 'الَّذِي يُوَسْوِسُ فِي صُدُورِ النَّاسِ',
+              translation: 'Who whispers in the breasts of mankind.',
+              words: [
+                { id: 's114_5_1', arabic: 'الَّذِي', translit: 'alladhī', literal: 'who', meaning: 'Who', root: '—', parts: 'Relative pronoun', note: 'Singular masculine.' },
+                { id: 's114_5_2', arabic: 'يُوَسْوِسُ', translit: 'yuwaswisu', literal: 'whispers', meaning: 'Whispers', root: 'و س و س', parts: 'يُوَسْوِسُ', role: 'Present Verb', note: 'Quadriliteral verb.' },
+                { id: 's114_5_3', arabic: 'فِي', translit: 'fī', literal: 'in', meaning: 'In', root: '—', parts: 'Preposition', note: 'Invariable.' },
+                { id: 's114_5_4', arabic: 'صُدُورِ', translit: 'ṣudūri', literal: 'chests / hearts', meaning: 'The breasts / hearts of', root: 'ص د ر', parts: 'صُدُورِ', role: 'Plural Noun', note: 'Genitive.' },
+                { id: 's114_5_5', arabic: 'النَّاسِ', translit: 'an-nāsi', pausalTranslit: 'an-nās', pausalArabic: 'النَّاسْ', literal: 'mankind', meaning: 'Mankind', root: 'أ ن س', parts: 'ال + نَاس', role: 'Noun (Majrur)', note: 'Pause drops -i.' }
+              ]
+            },
+            {
+              id: 's114_6',
+              arabic: 'مِنَ الْجِنَّةِ وَالنَّاسِ',
+              translation: 'From among the jinn and mankind.',
+              words: [
+                { id: 's114_6_1', arabic: 'مِنَ', translit: 'mina', literal: 'from among', meaning: 'From among', root: '—', parts: 'مِنْ + linking -a', role: 'Preposition', note: 'Links to الْجِنَّةِ.' },
+                { id: 's114_6_2', arabic: 'الْجِنَّةِ', translit: 'al-jinnati', literal: 'the jinn', meaning: 'The jinn', root: 'ج ن ن', parts: 'ال + جِنَّة', role: 'Noun (Majrur)', note: 'Genitive.' },
+                { id: 's114_6_3', arabic: 'وَالنَّاسِ', translit: 'wan-nāsi', pausalTranslit: 'wan-nās', pausalArabic: 'وَالنَّاسْ', literal: 'and mankind', meaning: 'And mankind', root: 'أ ن س', parts: 'وَ + ال + نَاس', role: 'Conj + Noun', note: 'Pause drops -i.' }
+              ]
+            }
+          ]
+        }
+      ];
+
+      // ============================================================
+      // SCRIPT & STOP-BASED RECITATION HELPERS (waṣl vs. waqf)
+      // ============================================================
+      const STOP_MARKER_RE = /[\u06D6-\u06DC\u06DD\u06DE\u06E9\u061F\u061B.؛،]/;
+
+      function stripArabicDiacritics(str) {
+        return String(str || '')
+          .replace(/[\u064B-\u065F\u0670\u06D6-\u06ED]/g, '')
+          .replace(/\s+/g, ' ')
+          .trim();
+      }
+
+      function getPausalTranslit(word) {
+        if (word.pausalTranslit) return word.pausalTranslit;
+        return String(word.translit || '').replace(/(?:u|i|a|un|in|an)$/i, '');
+      }
+
+      function getPausalArabic(word) {
+        if (word.pausalArabic) return word.pausalArabic;
+        return word.arabic;
+      }
+
+      function isStopPosition(phrase, wordIndex) {
+        const isLastWord = wordIndex === phrase.words.length - 1;
+        const word = phrase.words[wordIndex];
+        const hasStopMark = Boolean(word && word.isStop) || STOP_MARKER_RE.test((word && word.arabic) || '');
+        return isLastWord || hasStopMark;
+      }
+
+      function getRecitationForm(word, isStop) {
+        return {
+          usePause: Boolean(isStop),
+          arabic: isStop ? getPausalArabic(word) : word.arabic,
+          translit: isStop ? getPausalTranslit(word) : word.translit
+        };
+      }
+
+      function formatArabicScript(arabicStr, showVowels) {
+        return showVowels ? arabicStr : stripArabicDiacritics(arabicStr);
+      }
+
+      function getCaseEndingHint(word) {
+        const role = String(word.role || '');
+        if (role.includes('Majrur') || role.includes('Iḍāfah')) return 'Genitive / iḍāfah';
+        if (role.includes('Object') || role.includes('Accusative')) return 'Accusative (-a / -an)';
+        if (role.includes('Subject')) return 'Nominative (-u / -un)';
+        if (role.includes('Vocative')) return 'Vocative';
+        if (role.includes('Diptote')) return 'Diptote (-a in genitive)';
+        return 'Contextual form';
+      }
+
+      const ALL_WORDS = [];
+      const WORD_MAP = {};
+      DECKS.forEach(deck => {
+        deck.phrases.forEach(phrase => {
+          phrase.words.forEach((w, idx) => {
+            const isStop = isStopPosition(phrase, idx);
+            const rec = getRecitationForm(w, isStop);
+            const enriched = {
+              ...w,
+              pausalTranslit: getPausalTranslit(w),
+              pausalArabic: getPausalArabic(w),
+              isStop,
+              displayArabic: rec.arabic,
+              displayTranslit: rec.translit,
+              deckId: deck.id,
+              deckTitle: deck.title,
+              phraseId: phrase.id,
+              phraseArabic: phrase.arabic,
+              phraseTranslation: phrase.translation,
+              phraseWords: phrase.words,
+              wordIndex: idx
+            };
+            ALL_WORDS.push(enriched);
+            WORD_MAP[w.id] = enriched;
+          });
+        });
+      });
+
+      // ============================================================
+      // STATE & PERSISTENCE
+      // ============================================================
+      checkStorageAvailability();
+      let state = loadState();
+      let activeInspector = null;
+      let studyQueue = [];
+      let studyIndex = 0;
+      let studyRevealed = false;
+      let studyShowContext = false;
+
+      // Explorer diacritics toggle (true = vowels ON, false = unvowelled)
+      let showDiacritics = true;
+
+      let myWordsFilter = {
+        search: '',
+        deckId: 'all',
+        rank: 'all',
+        sort: 'deck'
+      };
+
+      let quizSession = null;
+      let quizConfig = {
+        scope: 'all',
+        direction: 'ar-en'
+      };
+
+      function cloneDefaults() {
+        return JSON.parse(JSON.stringify(defaultState));
+      }
+
+      function loadState() {
+        try {
+          const raw = safeStorageGet(STORAGE_KEY);
+          if (!raw) return cloneDefaults();
+          const parsed = JSON.parse(raw);
+          if (!parsed || typeof parsed !== 'object') return cloneDefaults();
+          const base = cloneDefaults();
+          return {
+            ...base,
+            ...parsed,
+            cards: parsed.cards && typeof parsed.cards === 'object' ? parsed.cards : {}
+          };
+        } catch (err) {
+          console.warn('Could not load state, using defaults:', err);
+          return cloneDefaults();
+        }
+      }
+
+      function saveState() {
+        try {
+          safeStorageSet(STORAGE_KEY, JSON.stringify(state));
+        } catch (err) {
+          console.warn('Could not save state:', err);
+        }
+      }
+
+      function getCardState(wordId) {
+        if (!state.cards[wordId]) {
+          state.cards[wordId] = {
+            reps: 0,
+            interval: 0,
+            ease: 2.5,
+            due: 0,
+            lastReviewed: 0,
+            quizCorrect: 0,
+            quizIncorrect: 0,
+            quizStreak: 0,
+            lastQuizzedAt: 0
+          };
+        }
+        return state.cards[wordId];
+      }
+
+      function isCardDue(card) {
+        return !card.due || card.due <= Date.now();
+      }
+
+      function isCardStudied(card) {
+        return (card.reps > 0 || card.lastReviewed > 0 || card.quizCorrect > 0 || card.quizIncorrect > 0);
+      }
+
+      function applySM2(wordId, quality) {
+        const card = getCardState(wordId);
+        const now = Date.now();
+        const DAY_MS = 24 * 60 * 60 * 1000;
+
+        if (quality === 1) {
+          card.reps = 0;
+          card.interval = 0;
+          card.due = now + 2 * 60 * 1000;
+          card.ease = Math.max(1.3, card.ease - 0.2);
+        } else if (quality === 2) {
+          card.reps = Math.max(1, card.reps);
+          card.interval = card.interval === 0 ? 1 : Math.max(1, Math.round(card.interval * 1.2));
+          card.due = now + card.interval * DAY_MS;
+          card.ease = Math.max(1.3, card.ease - 0.15);
+        } else if (quality === 3) {
+          if (card.reps === 0) card.interval = 1;
+          else if (card.reps === 1) card.interval = 6;
+          else card.interval = Math.max(1, Math.round(card.interval * card.ease));
+          card.reps += 1;
+          card.due = now + card.interval * DAY_MS;
+        } else if (quality === 4) {
+          if (card.reps === 0) card.interval = 4;
+          else card.interval = Math.max(4, Math.round(card.interval * card.ease * 1.3));
+          card.reps += 1;
+          card.ease = Math.min(3.0, card.ease + 0.15);
+          card.due = now + card.interval * DAY_MS;
+        }
+
+        card.lastReviewed = now;
+        state.totalReviews = (state.totalReviews || 0) + 1;
+        if (quality >= 3) {
+          state.totalCorrectReviews = (state.totalCorrectReviews || 0) + 1;
+        }
+
+        const today = new Date().toISOString().slice(0, 10);
+        if (state.lastStudyDate !== today) {
+          const yesterday = new Date(Date.now() - DAY_MS).toISOString().slice(0, 10);
+          state.streak = state.lastStudyDate === yesterday ? (state.streak || 0) + 1 : 1;
+          state.lastStudyDate = today;
+        }
+
+        saveState();
+      }
+
+      function getFamiliarity(wordId) {
+        const c = state.cards[wordId];
+        if (!c) return { key: 'unseen', label: 'Unseen', score: 0, accuracy: null, attempts: 0, badgeClass: 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300 border-slate-200 dark:border-slate-700' };
+
+        const correct = c.quizCorrect || 0;
+        const incorrect = c.quizIncorrect || 0;
+        const attempts = correct + incorrect;
+        const streak = c.quizStreak || 0;
+
+        if (attempts === 0 && c.reps === 0 && !c.lastReviewed) {
+          return { key: 'unseen', label: 'Unseen', score: 0, accuracy: null, attempts: 0, badgeClass: 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300 border-slate-200 dark:border-slate-700' };
+        }
+        if (attempts === 0) {
+          return { key: 'learning', label: 'Learning', score: 1, accuracy: null, attempts: 0, badgeClass: 'bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300 border-amber-200 dark:border-amber-800' };
+        }
+        const accuracy = Math.round((correct / attempts) * 100);
+        if (attempts >= 5 && accuracy >= 90 && streak >= 3) {
+          return { key: 'mastered', label: 'Mastered', score: 4, accuracy, attempts, badgeClass: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/60 dark:text-emerald-200 border-emerald-300 dark:border-emerald-700' };
+        }
+        if (attempts >= 3 && accuracy >= 75) {
+          return { key: 'strong', label: 'Strong', score: 3, accuracy, attempts, badgeClass: 'bg-sky-50 text-sky-700 dark:bg-sky-950/60 dark:text-sky-300 border-sky-200 dark:border-sky-800' };
+        }
+        if (correct >= 1 && accuracy >= 50) {
+          return { key: 'familiar', label: 'Familiar', score: 2, accuracy, attempts, badgeClass: 'bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300 border-indigo-200 dark:border-indigo-800' };
+        }
+        return { key: 'learning', label: 'Learning', score: 1, accuracy, attempts, badgeClass: 'bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300 border-amber-200 dark:border-amber-800' };
+      }
+
+      // ============================================================
+      // THEME & NAVIGATION
+      // ============================================================
+      function applyTheme() {
+        const htmlEl = document.documentElement;
+        const isDark = state.theme === 'dark';
+        htmlEl.classList.toggle('dark', isDark);
+        const icon = document.getElementById('themeIcon');
+        const label = document.getElementById('themeLabel');
+        if (icon) icon.textContent = isDark ? '☀️' : '🌙';
+        if (label) label.textContent = isDark ? 'Light' : 'Dark';
+      }
+
+      function updateHeader() {
+        const dueCount = ALL_WORDS.filter(w => isCardDue(getCardState(w.id))).length;
+        const badge = document.getElementById('headerDueBadge');
+        if (badge) badge.textContent = `${dueCount} due`;
+
+        document.querySelectorAll('.nav-tab').forEach(btn => {
+          const isActive = btn.dataset.tab === state.activeTab;
+          btn.className = `nav-tab tap-target flex-1 min-w-[60px] px-2.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition ${
+            isActive
+              ? 'bg-emerald-600 text-white shadow-sm'
+              : 'bg-transparent text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800'
+          }`;
+        });
+      }
+
+      function switchTab(tabName) {
+        state.activeTab = tabName;
+        if (tabName === 'study') buildStudyQueue(state.activeDeckId);
+        saveState();
+        renderApp();
+      }
+
+      function buildStudyQueue(deckId) {
+        const pool = ALL_WORDS.filter(w => deckId === 'all' || w.deckId === deckId);
+        const due = pool.filter(w => isCardDue(getCardState(w.id)));
+        const notDue = pool.filter(w => !isCardDue(getCardState(w.id)));
+        studyQueue = [...due, ...notDue];
+        studyIndex = 0;
+        studyRevealed = false;
+        studyShowContext = false;
+      }
+
+      function escapeHtml(str) {
+        return String(str ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      // ============================================================
+      // RENDERERS
+      // ============================================================
+      function renderApp() {
+        applyTheme();
+        updateHeader();
+        updateStorageBanner();
+        const main = document.getElementById('appMain');
+        if (!main) return;
+
+        switch (state.activeTab) {
+          case 'decks':
+            main.innerHTML = renderDecksView();
+            bindDecksEvents();
+            break;
+          case 'explorer':
+            main.innerHTML = renderExplorerView();
+            bindExplorerEvents();
+            break;
+          case 'study':
+            if (studyQueue.length === 0) buildStudyQueue(state.activeDeckId);
+            main.innerHTML = renderStudyView();
+            bindStudyEvents();
+            break;
+          case 'mywords':
+            main.innerHTML = renderMyWordsView();
+            bindMyWordsEvents();
+            break;
+          case 'quiz':
+            main.innerHTML = renderQuizView();
+            bindQuizEvents();
+            break;
+          case 'about':
+            main.innerHTML = renderAboutView();
+            break;
+          default:
+            state.activeTab = 'decks';
+            main.innerHTML = renderDecksView();
+            bindDecksEvents();
+        }
+      }
+
+      // ---------- EXPLORER VIEW ----------
+      function buildInlineInspector(word, isStop) {
+        const pausalTranslit = getPausalTranslit(word);
+        const pausalArabic = getPausalArabic(word);
+        const caseHint = getCaseEndingHint(word);
+        const rec = getRecitationForm(word, isStop);
+
+        return `
+          <div class="inspector-panel mt-3 rounded-2xl border border-emerald-200 bg-emerald-50 text-slate-900 dark:border-emerald-800 dark:bg-slate-800/90 dark:text-slate-100 p-4 shadow-sm" dir="ltr">
+            <div class="flex items-start justify-between gap-3">
+              <div class="min-w-0">
+                <div class="flex items-baseline gap-2.5 flex-wrap">
+                  <span class="arabic-text text-2xl sm:text-3xl font-bold text-emerald-800 dark:text-emerald-300">${escapeHtml(formatArabicScript(rec.arabic, showDiacritics))}</span>
+                  <span class="text-xs sm:text-sm font-semibold text-emerald-700 dark:text-emerald-400">${escapeHtml(rec.translit)}</span>
+                  <span class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-white/80 dark:bg-slate-900/70 text-slate-600 dark:text-slate-300 border border-emerald-200 dark:border-slate-700">
+                    ${isStop ? 'Stop (waqf)' : 'Continue (waṣl)'} · ${escapeHtml(caseHint)}
+                  </span>
+                </div>
+                <p class="mt-1 text-sm sm:text-base font-semibold text-slate-900 dark:text-white wrap-anywhere">${escapeHtml(word.meaning)}</p>
+                <p class="text-xs text-slate-600 dark:text-slate-300 wrap-anywhere">Literal: <span class="font-medium">${escapeHtml(word.literal)}</span></p>
+              </div>
+              <button
+                type="button"
+                class="close-inspector-btn tap-target w-9 h-9 rounded-xl border border-emerald-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-emerald-100 dark:hover:bg-slate-700 flex items-center justify-center shrink-0 text-sm font-bold"
+                aria-label="Close word details"
+              >
+                ✕
+              </button>
+            </div>
+
+            <!-- Conditional Form Comparison: only show Pause box if applicable -->
+            <div class="mt-3 ${isStop ? 'grid grid-cols-1 sm:grid-cols-2 gap-2' : 'grid grid-cols-1'} text-xs">
+              <div class="rounded-xl bg-white dark:bg-slate-900 border ${!isStop ? 'border-emerald-400 dark:border-emerald-600 ring-1 ring-emerald-200 dark:ring-emerald-900' : 'border-emerald-200 dark:border-slate-700'} p-2.5">
+                <p class="text-[10px] font-bold uppercase tracking-wide text-emerald-700 dark:text-emerald-400">Classic / Continue (waṣl)${!isStop ? ' · Active here' : ''}</p>
+                <p class="mt-1 font-semibold text-slate-900 dark:text-white wrap-anywhere">${escapeHtml(word.translit)}</p>
+                <p class="arabic-text text-lg text-slate-700 dark:text-slate-200 leading-snug">${escapeHtml(formatArabicScript(word.arabic, showDiacritics))}</p>
+              </div>
+              ${isStop ? `
+                <div class="rounded-xl bg-white dark:bg-slate-900 border border-sky-400 dark:border-sky-600 ring-1 ring-sky-200 dark:ring-sky-900 p-2.5">
+                  <p class="text-[10px] font-bold uppercase tracking-wide text-sky-700 dark:text-sky-400">Pause / Stop (waqf) · Active here</p>
+                  <p class="mt-1 font-semibold text-slate-900 dark:text-white wrap-anywhere">${escapeHtml(pausalTranslit)}</p>
+                  <p class="arabic-text text-lg text-slate-700 dark:text-slate-200 leading-snug">${escapeHtml(formatArabicScript(pausalArabic, showDiacritics))}</p>
+                </div>
+              ` : ''}
+            </div>
+
+            <div class="mt-3 flex flex-wrap gap-2 text-[11px] sm:text-xs">
+              <span class="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-900 border border-emerald-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 wrap-anywhere">
+                <strong class="text-emerald-700 dark:text-emerald-400">Root:</strong> ${escapeHtml(word.root)}
+              </span>
+              <span class="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-900 border border-emerald-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 wrap-anywhere">
+                <strong class="text-emerald-700 dark:text-emerald-400">Parts:</strong> ${escapeHtml(word.parts)}
+              </span>
+              <span class="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-900 border border-emerald-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 wrap-anywhere">
+                <strong class="text-emerald-700 dark:text-emerald-400">Role:</strong> ${escapeHtml(word.role)}
+              </span>
+            </div>
+
+            ${word.note ? `<p class="mt-2.5 text-xs text-slate-700 dark:text-slate-300 leading-relaxed wrap-anywhere border-t border-emerald-200/70 dark:border-slate-700 pt-2">${escapeHtml(word.note)}</p>` : ''}
+          </div>
+        `;
+      }
+
+      function renderExplorerView() {
+        const deckOptions = DECKS.map(d =>
+          `<button data-exp-deck="${d.id}" type="button" class="exp-deck-btn tap-target px-3 py-2 rounded-xl text-xs font-semibold border transition ${
+            state.activeDeckId === d.id
+              ? 'bg-emerald-600 text-white border-emerald-600 shadow-sm'
+              : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800'
+          }">${escapeHtml(d.title)}</button>`
+        ).join('');
+
+        const deck = DECKS.find(d => d.id === state.activeDeckId) || DECKS[0];
+
+        const phraseCards = deck.phrases.map(phrase => {
+          const isOpen = activeInspector && activeInspector.phraseId === phrase.id;
+          const activeIndex = isOpen ? phrase.words.findIndex(w => w.id === activeInspector.wordId) : -1;
+          const activeWord = activeIndex >= 0 ? phrase.words[activeIndex] : null;
+          const activeIsStop = activeIndex >= 0 ? isStopPosition(phrase, activeIndex) : false;
+
+          const tiles = phrase.words.map((w, idx) => {
+            const isSelected = activeWord && activeWord.id === w.id;
+            const isStop = isStopPosition(phrase, idx);
+            const rec = getRecitationForm(w, isStop);
+
+            return `
+              <button
+                type="button"
+                data-phrase-id="${phrase.id}"
+                data-word-id="${w.id}"
+                title="${isStop ? 'Stop position (pausal form)' : 'Continue position (classic form)'}"
+                class="explorer-word-tile tap-target relative px-3 py-2 rounded-xl border transition flex flex-col items-center justify-center gap-0.5 ${
+                  isSelected
+                    ? 'bg-emerald-600 text-white border-emerald-600 shadow-sm'
+                    : isStop
+                      ? 'bg-slate-50 dark:bg-slate-800/70 text-slate-900 dark:text-slate-100 border-slate-200 dark:border-slate-700 border-b-2 border-b-sky-400 dark:border-b-sky-500 hover:border-emerald-400 dark:hover:border-emerald-500'
+                      : 'bg-slate-50 dark:bg-slate-800/70 text-slate-900 dark:text-slate-100 border-slate-200 dark:border-slate-700 hover:border-emerald-400 dark:hover:border-emerald-500'
+                }"
+              >
+                <span class="arabic-text arabic-tile font-bold leading-snug">${escapeHtml(formatArabicScript(rec.arabic, showDiacritics))}</span>
+                <span dir="ltr" class="text-[11px] font-medium ${isSelected ? 'text-emerald-50' : 'text-slate-600 dark:text-slate-300'}">${escapeHtml(rec.translit)}</span>
+              </button>
+            `;
+          }).join('');
+
+          return `
+            <article class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
+              <div class="flex flex-wrap justify-start gap-2" dir="rtl">
+                ${tiles}
+              </div>
+              <p dir="ltr" class="mt-3 text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed wrap-anywhere border-t border-slate-100 dark:border-slate-800 pt-2.5">
+                ${escapeHtml(phrase.translation)}
+              </p>
+              ${activeWord ? buildInlineInspector(activeWord, activeIsStop) : ''}
+            </article>
+          `;
+        }).join('');
+
+        return `
+          <section class="flex flex-col gap-3">
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
+              <div class="flex items-start justify-between gap-2 flex-wrap">
+                <div>
+                  <h2 class="text-base font-bold text-slate-900 dark:text-white">Phrase Explorer</h2>
+                  <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                    Classic form inside phrases; <span class="border-b-2 border-sky-400 dark:border-sky-500 pb-0.5">underlined stop words</span> use pausal form. Tap any word to compare both.
+                  </p>
+                </div>
+
+                <!-- Diacritics Toggle -->
+                <button
+                  id="toggleDiacriticsBtn"
+                  type="button"
+                  class="tap-target px-3 py-1.5 rounded-xl border text-xs font-semibold transition shrink-0 ${
+                    showDiacritics
+                      ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800'
+                      : 'bg-slate-50 text-slate-600 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700'
+                  }"
+                >
+                  ${showDiacritics ? 'Vowels: ON' : 'Vowels: OFF'}
+                </button>
+              </div>
+
+              <div class="mt-3 flex flex-wrap gap-2">
+                ${deckOptions}
+              </div>
+            </div>
+            <div class="flex flex-col gap-3">
+              ${phraseCards}
+            </div>
+          </section>
+        `;
+      }
+
+      function bindExplorerEvents() {
+        const vowelsBtn = document.getElementById('toggleDiacriticsBtn');
+        if (vowelsBtn) {
+          vowelsBtn.addEventListener('click', () => {
+            showDiacritics = !showDiacritics;
+            renderApp();
+          });
+        }
+
+        document.querySelectorAll('.exp-deck-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.activeDeckId = btn.dataset.expDeck;
+            activeInspector = null;
+            saveState();
+            renderApp();
+          });
+        });
+
+        document.querySelectorAll('.explorer-word-tile').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const phraseId = btn.dataset.phraseId;
+            const wordId = btn.dataset.wordId;
+            if (activeInspector && activeInspector.phraseId === phraseId && activeInspector.wordId === wordId) {
+              activeInspector = null;
+            } else {
+              activeInspector = { phraseId, wordId };
+            }
+            renderApp();
+          });
+        });
+
+        document.querySelectorAll('.close-inspector-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            activeInspector = null;
+            renderApp();
+          });
+        });
+      }
+
+      // ---------- DECKS VIEW ----------
+      function buildDeckCardHtml(deck) {
+        const words = ALL_WORDS.filter(w => w.deckId === deck.id);
+        const dueCount = words.filter(w => isCardDue(getCardState(w.id))).length;
+        const masteredCount = words.filter(w => getFamiliarity(w.id).key === 'mastered').length;
+        const studiedCount = words.filter(w => isCardStudied(getCardState(w.id))).length;
+        const pct = words.length ? Math.round((studiedCount / words.length) * 100) : 0;
+
+        return `
+          <article class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm flex flex-col justify-between gap-3">
+            <div>
+              <div class="flex items-start justify-between gap-2">
+                <div class="min-w-0">
+                  <h3 class="text-sm sm:text-base font-bold text-slate-900 dark:text-white wrap-anywhere">${escapeHtml(deck.title)}</h3>
+                  <p class="arabic-text text-base text-emerald-700 dark:text-emerald-400 leading-snug">${escapeHtml(formatArabicScript(deck.arabicTitle, showDiacritics))}</p>
+                </div>
+                <span class="text-[11px] font-semibold px-2 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 shrink-0">
+                  ${words.length} words
+                </span>
+              </div>
+              <p class="mt-1.5 text-xs text-slate-500 dark:text-slate-400 wrap-anywhere">${escapeHtml(deck.description)}</p>
+              <div class="mt-3">
+                <div class="flex justify-between text-[11px] font-medium text-slate-600 dark:text-slate-300 mb-1">
+                  <span>${studiedCount}/${words.length} studied (${masteredCount} mastered)</span>
+                  <span class="text-emerald-700 dark:text-emerald-400">${dueCount} due</span>
+                </div>
+                <div class="w-full h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+                  <div class="h-full bg-emerald-500 rounded-full transition-all" style="width:${pct}%"></div>
+                </div>
+              </div>
+            </div>
+            <div class="flex flex-wrap gap-2 pt-1">
+              <button data-deck-explore="${deck.id}" type="button" class="deck-explore-btn tap-target flex-1 px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition">
+                Explorer
+              </button>
+              <button data-deck-quiz="${deck.id}" type="button" class="deck-quiz-btn tap-target flex-1 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 text-xs font-semibold transition">
+                Quiz
+              </button>
+            </div>
+          </article>
+        `;
+      }
+
+      function renderDecksView() {
+        const salahDecks = DECKS.filter(d => d.category !== 'surah');
+        const surahDecks = DECKS.filter(d => d.category === 'surah');
+
+        return `
+          <section class="flex flex-col gap-4">
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
+              <div class="flex items-center justify-between gap-2 flex-wrap">
+                <div>
+                  <h2 class="text-base font-bold text-slate-900 dark:text-white">Decks</h2>
+                  <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Browse Salah recitations and the last 10 Surahs.</p>
+                </div>
+                <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-amber-50 text-amber-700 border border-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800">
+                  🔥 ${state.streak || 0} day streak
+                </span>
+              </div>
+            </div>
+
+            <!-- Salah Section -->
+            <div class="flex items-center gap-3 pt-1">
+              <div class="h-px flex-1 bg-slate-200 dark:bg-slate-800"></div>
+              <span class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Salaah</span>
+              <div class="h-px flex-1 bg-slate-200 dark:bg-slate-800"></div>
+            </div>
+
+            <div class="responsive-grid-2">
+              ${salahDecks.map(buildDeckCardHtml).join('')}
+            </div>
+
+            <!-- Divider & Surahs Section -->
+            <div class="flex items-center gap-3 pt-2">
+              <div class="h-px flex-1 bg-slate-200 dark:bg-slate-800"></div>
+              <span class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Surahs (Last 10)</span>
+              <div class="h-px flex-1 bg-slate-200 dark:bg-slate-800"></div>
+            </div>
+
+            <div class="responsive-grid-2">
+              ${surahDecks.map(buildDeckCardHtml).join('')}
+            </div>
+
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
+              <h3 class="text-sm font-bold text-slate-900 dark:text-white">Backup &amp; Transfer Progress</h3>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mt-1 wrap-anywhere">
+                Progress is saved locally in this browser when storage is allowed. Export a JSON file to back up or move your flash card &amp; quiz history.
+              </p>
+              <div class="mt-3 flex flex-wrap gap-2">
+                <button id="exportJsonBtn" type="button" class="tap-target px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-emerald-600 dark:hover:bg-emerald-700 text-white text-xs font-semibold transition">
+                  Export Progress (JSON)
+                </button>
+                <button id="importJsonBtn" type="button" class="tap-target px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 text-xs font-semibold transition">
+                  Import Progress (JSON)
+                </button>
+              </div>
+              <p id="backupStatusMsg" class="mt-2 text-xs font-medium hidden"></p>
+            </div>
+          </section>
+        `;
+      }
+
+      function bindDecksEvents() {
+        document.querySelectorAll('.deck-explore-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.activeDeckId = btn.dataset.deckExplore;
+            activeInspector = null;
+            switchTab('explorer');
+          });
+        });
+
+        document.querySelectorAll('.deck-quiz-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            quizConfig.scope = btn.dataset.deckQuiz;
+            quizSession = null;
+            switchTab('quiz');
+          });
+        });
+
+        const exportBtn = document.getElementById('exportJsonBtn');
+        if (exportBtn) {
+          exportBtn.addEventListener('click', () => {
+            const payload = {
+              app: 'salah-arabic-trainer',
+              version: 1,
+              exportedAt: new Date().toISOString(),
+              state
+            };
+            const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            const dateStr = new Date().toISOString().slice(0, 10);
+            a.href = url;
+            a.download = `salah-trainer-progress-${dateStr}.json`;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            URL.revokeObjectURL(url);
+            showBackupStatus('Exported progress backup successfully.', true);
+          });
+        }
+
+        const importBtn = document.getElementById('importJsonBtn');
+        const fileInput = document.getElementById('importJsonInput');
+        if (importBtn && fileInput) {
+          importBtn.addEventListener('click', () => {
+            fileInput.value = '';
+            fileInput.click();
+          });
+          fileInput.onchange = (e) => {
+            const file = e.target.files && e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = () => {
+              try {
+                const parsed = JSON.parse(String(reader.result || ''));
+                const incoming = parsed && parsed.state && typeof parsed.state === 'object' ? parsed.state : parsed;
+                if (!incoming || typeof incoming !== 'object' || typeof incoming.cards !== 'object') {
+                  throw new Error('Invalid progress file format.');
+                }
+                state = {
+                  ...cloneDefaults(),
+                  ...incoming,
+                  cards: incoming.cards || {}
+                };
+                saveState();
+                renderApp();
+                showBackupStatus('Progress imported and refreshed successfully.', true);
+              } catch (err) {
+                showBackupStatus('Could not import file: ' + (err.message || 'Invalid JSON.'), false);
+              }
+            };
+            reader.readAsText(file);
+          };
+        }
+      }
+
+      function showBackupStatus(message, ok) {
+        const el = document.getElementById('backupStatusMsg');
+        if (!el) return;
+        el.textContent = message;
+        el.className = `mt-2 text-xs font-medium ${ok ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`;
+      }
+
+      // ---------- FLASH CARDS (STUDY) VIEW ----------
+      function buildContextHtml(word) {
+        const words = word.phraseWords || [];
+        const phraseHtml = words.map((pw, idx) => {
+          const isCurrent = pw.id === word.id;
+          const isStop = idx === words.length - 1 || Boolean(pw.isStop) || STOP_MARKER_RE.test(pw.arabic || '');
+          const text = formatArabicScript(isStop ? getPausalArabic(pw) : pw.arabic, showDiacritics);
+          if (isCurrent) {
+            return `<span class="inline-block px-2 py-0.5 mx-0.5 rounded-lg bg-emerald-100 text-emerald-900 dark:bg-emerald-900/70 dark:text-emerald-200 border border-emerald-300 dark:border-emerald-700 font-bold">${escapeHtml(text)}</span>`;
+          }
+          return `<span class="inline-block mx-0.5">${escapeHtml(text)}</span>`;
+        }).join(' ');
+
+        return `
+          <div class="inspector-panel w-full max-w-xl mt-3 rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 p-3.5 text-center">
+            <div class="arabic-text text-xl sm:text-2xl text-slate-900 dark:text-white leading-loose" dir="rtl">
+              ${phraseHtml}
+            </div>
+          </div>
+        `;
+      }
+
+      function renderStudyView() {
+        const deckOptions = [
+          `<option value="all" ${state.activeDeckId === 'all' ? 'selected' : ''}>All Decks (${ALL_WORDS.length})</option>`,
+          ...DECKS.map(d => {
+            const count = ALL_WORDS.filter(w => w.deckId === d.id).length;
+            return `<option value="${d.id}" ${state.activeDeckId === d.id ? 'selected' : ''}>${escapeHtml(d.title)} (${count})</option>`;
+          })
+        ].join('');
+
+        const total = studyQueue.length;
+        const word = studyQueue[studyIndex];
+        if (!word) {
+          return `<div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 text-center text-sm text-slate-600 dark:text-slate-300">No cards found for this deck.</div>`;
+        }
+
+        const cardState = getCardState(word.id);
+        const isDue = isCardDue(cardState);
+        const cardArabic = word.displayArabic;
+        const cardTranslit = word.displayTranslit;
+
+        return `
+          <section class="flex flex-col gap-3">
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3 sm:p-4 shadow-sm flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2 flex-wrap">
+                <label for="studyDeckSelect" class="text-xs font-semibold text-slate-600 dark:text-slate-300">Deck:</label>
+                <select id="studyDeckSelect" class="tap-target px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-semibold text-slate-800 dark:text-slate-100">
+                  ${deckOptions}
+                </select>
+              </div>
+              <span class="text-xs font-semibold text-slate-600 dark:text-slate-300">
+                Card ${studyIndex + 1} of ${total}
+              </span>
+            </div>
+
+            <div
+              id="flashcardBox"
+              class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-8 shadow-sm text-center cursor-pointer transition hover:border-emerald-300 dark:hover:border-emerald-700 min-h-[240px] flex flex-col items-center justify-center gap-3"
+              role="button"
+              tabindex="0"
+              aria-label="Tap to reveal or hide answer"
+            >
+              <div class="flex items-center gap-2 flex-wrap justify-center">
+                <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+                  ${escapeHtml(word.deckTitle)}
+                </span>
+                ${word.isStop ? `<span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-sky-50 text-sky-700 dark:bg-sky-950/60 dark:text-sky-300 border border-sky-200 dark:border-sky-800">Stop (waqf)</span>` : ''}
+                <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full ${isDue ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300' : 'bg-sky-50 text-sky-700 dark:bg-sky-950/60 dark:text-sky-300'}">
+                  ${isDue ? 'Due now' : `Next in ${cardState.interval}d`}
+                </span>
+              </div>
+
+              <div class="arabic-text arabic-hero font-bold text-slate-900 dark:text-white my-2">
+                ${escapeHtml(formatArabicScript(cardArabic, showDiacritics))}
+              </div>
+
+              ${studyShowContext ? buildContextHtml(word) : ''}
+
+              ${studyRevealed ? `
+                <div class="w-full max-w-md border-t border-slate-200 dark:border-slate-800 pt-4 mt-1 flex flex-col gap-1.5 text-center">
+                  <p class="text-sm font-semibold text-emerald-700 dark:text-emerald-400">
+                    ${escapeHtml(cardTranslit)}${word.isStop ? ` <span class="text-xs font-normal text-slate-500 dark:text-slate-400">(classic: ${escapeHtml(word.translit)})</span>` : ''}
+                  </p>
+                  <p class="text-lg font-bold text-slate-900 dark:text-white wrap-anywhere">${escapeHtml(word.meaning)}</p>
+                  <p class="text-xs text-slate-600 dark:text-slate-300 wrap-anywhere">Literal: ${escapeHtml(word.literal)} · Root: <strong>${escapeHtml(word.root)}</strong></p>
+                  <p class="text-xs text-slate-500 dark:text-slate-400 wrap-anywhere">${escapeHtml(word.parts)} · ${escapeHtml(getCaseEndingHint(word))}</p>
+                  ${word.note ? `<p class="mt-1 text-xs text-slate-600 dark:text-slate-300 bg-slate-50 dark:bg-slate-800/70 rounded-xl p-2.5 wrap-anywhere">${escapeHtml(word.note)}</p>` : ''}
+                </div>
+              ` : `
+                <p class="text-xs font-medium text-slate-400 dark:text-slate-500 mt-2">Tap card to reveal meaning &amp; root</p>
+              `}
+            </div>
+
+            <!-- Show Context button styled like Show Answer and placed right above it -->
+            <button
+              id="toggleContextBtn"
+              type="button"
+              class="tap-target w-full px-4 py-3 rounded-xl border text-sm font-bold transition ${
+                studyShowContext
+                  ? 'bg-slate-200 hover:bg-slate-300 text-slate-900 border-slate-300 dark:bg-slate-700 dark:hover:bg-slate-600 dark:text-white dark:border-slate-600'
+                  : 'bg-slate-100 hover:bg-slate-200 text-slate-800 border-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-100 dark:border-slate-700'
+              }"
+            >
+              ${studyShowContext ? 'Hide Context' : 'Show Context'}
+            </button>
+
+            ${studyRevealed ? `
+              <div class="responsive-grid-4">
+                <button data-rate="1" type="button" class="sm2-btn tap-target px-3 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 dark:bg-rose-950/60 dark:hover:bg-rose-900/60 dark:text-rose-300 dark:border-rose-800 text-xs font-bold transition">Again (1)</button>
+                <button data-rate="2" type="button" class="sm2-btn tap-target px-3 py-2.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200 dark:bg-amber-950/60 dark:hover:bg-amber-900/60 dark:text-amber-300 dark:border-amber-800 text-xs font-bold transition">Hard (2)</button>
+                <button data-rate="3" type="button" class="sm2-btn tap-target px-3 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition shadow-sm">Good (3)</button>
+                <button data-rate="4" type="button" class="sm2-btn tap-target px-3 py-2.5 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 dark:bg-sky-950/60 dark:hover:bg-sky-900/60 dark:text-sky-300 dark:border-sky-800 text-xs font-bold transition">Easy (4)</button>
+              </div>
+            ` : `
+              <button id="revealAnswerBtn" type="button" class="tap-target w-full px-4 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold shadow-sm transition">
+                Show Answer
+              </button>
+            `}
+
+            <div class="flex items-center justify-between gap-2 pt-1">
+              <button id="prevCardBtn" type="button" ${studyIndex === 0 ? 'disabled' : ''} class="tap-target px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 text-xs font-semibold transition disabled:opacity-40 disabled:cursor-not-allowed hover:bg-slate-50 dark:hover:bg-slate-800">
+                ← Back
+              </button>
+              <span class="text-[11px] text-slate-400 dark:text-slate-500 hidden sm:inline">Use ← / → arrow keys to browse</span>
+              <button id="nextCardBtn" type="button" ${studyIndex >= total - 1 ? 'disabled' : ''} class="tap-target px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 text-xs font-semibold transition disabled:opacity-40 disabled:cursor-not-allowed hover:bg-slate-50 dark:hover:bg-slate-800">
+                Next →
+              </button>
+            </div>
+          </section>
+        `;
+      }
+
+      function bindStudyEvents() {
+        const deckSel = document.getElementById('studyDeckSelect');
+        if (deckSel) {
+          deckSel.addEventListener('change', (e) => {
+            state.activeDeckId = e.target.value;
+            buildStudyQueue(state.activeDeckId);
+            saveState();
+            renderApp();
+          });
+        }
+        const ctxBtn = document.getElementById('toggleContextBtn');
+        if (ctxBtn) {
+          ctxBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            studyShowContext = !studyShowContext;
+            renderApp();
+          });
+        }
+        const toggleReveal = () => {
+          studyRevealed = !studyRevealed;
+          renderApp();
+        };
+        const flashcard = document.getElementById('flashcardBox');
+        if (flashcard) flashcard.addEventListener('click', toggleReveal);
+        const revealBtn = document.getElementById('revealAnswerBtn');
+        if (revealBtn) revealBtn.addEventListener('click', toggleReveal);
+
+        document.querySelectorAll('.sm2-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const quality = Number(btn.dataset.rate);
+            const current = studyQueue[studyIndex];
+            if (current) applySM2(current.id, quality);
+            studyIndex = studyIndex < studyQueue.length - 1 ? studyIndex + 1 : 0;
+            studyRevealed = false;
+            studyShowContext = false;
+            renderApp();
+          });
+        });
+
+        const prevBtn = document.getElementById('prevCardBtn');
+        if (prevBtn) prevBtn.addEventListener('click', () => { if (studyIndex > 0) { studyIndex -= 1; studyRevealed = false; studyShowContext = false; renderApp(); } });
+
+        const nextBtn = document.getElementById('nextCardBtn');
+        if (nextBtn) nextBtn.addEventListener('click', () => { if (studyIndex < studyQueue.length - 1) { studyIndex += 1; studyRevealed = false; studyShowContext = false; renderApp(); } });
+      }
+
+      // ---------- MY WORDS VIEW ----------
+      function renderMyWordsView() {
+        const enriched = ALL_WORDS.map(w => {
+          const card = state.cards[w.id] || { quizCorrect: 0, quizIncorrect: 0 };
+          const fam = getFamiliarity(w.id);
+          return { ...w, fam, correct: card.quizCorrect || 0, incorrect: card.quizIncorrect || 0, studied: isCardStudied(card) };
+        });
+
+        const totalWords = enriched.length;
+        const studiedCount = enriched.filter(w => w.studied).length;
+        const familiarOrStrong = enriched.filter(w => w.fam.key === 'familiar' || w.fam.key === 'strong').length;
+        const masteredCount = enriched.filter(w => w.fam.key === 'mastered').length;
+
+        let filtered = enriched.filter(w => {
+          if (myWordsFilter.deckId !== 'all' && w.deckId !== myWordsFilter.deckId) return false;
+          if (myWordsFilter.rank !== 'all' && w.fam.key !== myWordsFilter.rank) return false;
+          if (myWordsFilter.search.trim()) {
+            const q = myWordsFilter.search.trim().toLowerCase();
+            const match = w.arabic.includes(q) || w.meaning.toLowerCase().includes(q) || w.translit.toLowerCase().includes(q) || w.pausalTranslit.toLowerCase().includes(q) || w.root.toLowerCase().includes(q);
+            if (!match) return false;
+          }
+          return true;
+        });
+
+        if (myWordsFilter.sort === 'rank') filtered.sort((a, b) => b.fam.score - a.fam.score);
+        else if (myWordsFilter.sort === 'accuracy') filtered.sort((a, b) => (b.fam.accuracy ?? -1) - (a.fam.accuracy ?? -1));
+        else if (myWordsFilter.sort === 'missed') filtered.sort((a, b) => b.incorrect - a.incorrect);
+
+        const rows = filtered.map(w => {
+          const accPct = w.fam.accuracy ?? 0;
+          return `
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+              <div class="flex items-center gap-3 min-w-0">
+                <span class="arabic-text text-xl sm:text-2xl font-bold text-slate-900 dark:text-white shrink-0 min-w-[68px] text-center">${escapeHtml(formatArabicScript(w.displayArabic, showDiacritics))}</span>
+                <div class="min-w-0">
+                  <p class="text-sm font-semibold text-slate-900 dark:text-white wrap-anywhere">${escapeHtml(w.meaning)}</p>
+                  <p class="text-[11px] text-slate-500 dark:text-slate-400 wrap-anywhere">${escapeHtml(w.displayTranslit)}${w.isStop ? ' (stop)' : ''} · ${escapeHtml(w.deckTitle)}</p>
+                </div>
+              </div>
+              <div class="flex items-center gap-3 flex-wrap sm:flex-nowrap shrink-0">
+                <div class="w-24">
+                  <div class="flex justify-between text-[10px] font-semibold text-slate-500 dark:text-slate-400 mb-0.5">
+                    <span>${w.fam.accuracy !== null ? `${accPct}%` : '—'}</span>
+                    <span>${w.correct}✓ ${w.incorrect}✗</span>
+                  </div>
+                  <div class="w-full h-1.5 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+                    <div class="h-full bg-emerald-500 rounded-full" style="width:${accPct}%"></div>
+                  </div>
+                </div>
+                <span class="text-[11px] font-semibold px-2.5 py-1 rounded-full border ${w.fam.badgeClass} shrink-0">
+                  ${escapeHtml(w.fam.label)}
+                </span>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        return `
+          <section class="flex flex-col gap-3">
+            <div class="responsive-grid-kpi">
+              <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3.5 shadow-sm"><p class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Total Words</p><p class="text-2xl font-bold text-slate-900 dark:text-white mt-0.5">${totalWords}</p></div>
+              <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3.5 shadow-sm"><p class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Studied</p><p class="text-2xl font-bold text-emerald-600 dark:text-emerald-400 mt-0.5">${studiedCount}</p></div>
+              <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3.5 shadow-sm"><p class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Familiar / Strong</p><p class="text-2xl font-bold text-sky-600 dark:text-sky-400 mt-0.5">${familiarOrStrong}</p></div>
+              <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3.5 shadow-sm"><p class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Mastered</p><p class="text-2xl font-bold text-emerald-700 dark:text-emerald-300 mt-0.5">${masteredCount}</p></div>
+            </div>
+
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3 sm:p-4 shadow-sm flex flex-wrap gap-2">
+              <input id="mwSearch" type="search" value="${escapeHtml(myWordsFilter.search)}" placeholder="Search Arabic, meaning, pause form, or root..." class="tap-target flex-1 min-w-[180px] px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs sm:text-sm text-slate-900 dark:text-white" />
+              <select id="mwDeck" class="tap-target px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-semibold text-slate-800 dark:text-slate-100">
+                <option value="all" ${myWordsFilter.deckId === 'all' ? 'selected' : ''}>All Decks</option>
+                ${DECKS.map(d => `<option value="${d.id}" ${myWordsFilter.deckId === d.id ? 'selected' : ''}>${escapeHtml(d.title)}</option>`).join('')}
+              </select>
+              <select id="mwRank" class="tap-target px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-semibold text-slate-800 dark:text-slate-100">
+                <option value="all" ${myWordsFilter.rank === 'all' ? 'selected' : ''}>All Ranks</option>
+                <option value="unseen" ${myWordsFilter.rank === 'unseen' ? 'selected' : ''}>Unseen</option>
+                <option value="learning" ${myWordsFilter.rank === 'learning' ? 'selected' : ''}>Learning</option>
+                <option value="familiar" ${myWordsFilter.rank === 'familiar' ? 'selected' : ''}>Familiar</option>
+                <option value="strong" ${myWordsFilter.rank === 'strong' ? 'selected' : ''}>Strong</option>
+                <option value="mastered" ${myWordsFilter.rank === 'mastered' ? 'selected' : ''}>Mastered</option>
+              </select>
+              <select id="mwSort" class="tap-target px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-semibold text-slate-800 dark:text-slate-100">
+                <option value="deck" ${myWordsFilter.sort === 'deck' ? 'selected' : ''}>Sort: Deck Order</option>
+                <option value="rank" ${myWordsFilter.sort === 'rank' ? 'selected' : ''}>Sort: Familiarity</option>
+                <option value="accuracy" ${myWordsFilter.sort === 'accuracy' ? 'selected' : ''}>Sort: Accuracy %</option>
+                <option value="missed" ${myWordsFilter.sort === 'missed' ? 'selected' : ''}>Sort: Most Missed</option>
+              </select>
+            </div>
+
+            <div class="flex flex-col gap-2">
+              ${rows || `<div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 text-center text-xs text-slate-500 dark:text-slate-400">No words match your current filter.</div>`}
+            </div>
+          </section>
+        `;
+      }
+
+      function bindMyWordsEvents() {
+        const s = document.getElementById('mwSearch');
+        const d = document.getElementById('mwDeck');
+        const r = document.getElementById('mwRank');
+        const so = document.getElementById('mwSort');
+        if (s) s.addEventListener('input', (e) => { myWordsFilter.search = e.target.value; renderApp(); document.getElementById('mwSearch')?.focus(); });
+        if (d) d.addEventListener('change', (e) => { myWordsFilter.deckId = e.target.value; renderApp(); });
+        if (r) r.addEventListener('change', (e) => { myWordsFilter.rank = e.target.value; renderApp(); });
+        if (so) so.addEventListener('change', (e) => { myWordsFilter.sort = e.target.value; renderApp(); });
+      }
+
+      // ---------- QUIZ VIEW ----------
+      function shuffle(arr) {
+        const a = [...arr];
+        for (let i = a.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [a[i], a[j]] = [a[j], a[i]];
+        }
+        return a;
+      }
+
+      function startQuiz(wordPool, direction, scopeLabel) {
+        const questions = shuffle(wordPool).slice(0, Math.min(12, wordPool.length)).map(target => {
+          const dir = direction === 'mixed' ? (Math.random() < 0.5 ? 'ar-en' : 'en-ar') : direction;
+          const distractors = shuffle(ALL_WORDS.filter(w => w.id !== target.id && w.meaning !== target.meaning)).slice(0, 3);
+          const options = shuffle([target, ...distractors]);
+          return { target, dir, options };
+        });
+        quizSession = { scopeLabel, direction, questions, currentIdx: 0, selectedOptionId: null, answered: false, correctCount: 0, missedIds: [], finished: false };
+        renderApp();
+      }
+
+      function renderQuizView() {
+        if (quizSession && quizSession.finished) {
+          const total = quizSession.questions.length;
+          const pct = total ? Math.round((quizSession.correctCount / total) * 100) : 0;
+          return `
+            <section class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-sm text-center flex flex-col items-center gap-3">
+              <div class="text-4xl">${pct >= 80 ? '🎉' : '💪'}</div>
+              <h2 class="text-lg font-bold text-slate-900 dark:text-white">Quiz Complete!</h2>
+              <p class="text-sm text-slate-600 dark:text-slate-300">You scored <strong>${quizSession.correctCount}/${total}</strong> (${pct}%) in <strong>${escapeHtml(quizSession.scopeLabel)}</strong>.</p>
+              <div class="flex flex-wrap gap-2 justify-center mt-2">
+                ${quizSession.missedIds.length > 0 ? `<button id="retryMissedBtn" type="button" class="tap-target px-4 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold transition">Retry Missed (${quizSession.missedIds.length})</button>` : ''}
+                <button id="newQuizBtn" type="button" class="tap-target px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition">Back to Quiz Setup</button>
+              </div>
+            </section>
+          `;
+        }
+
+        if (quizSession && !quizSession.finished) {
+          const q = quizSession.questions[quizSession.currentIdx];
+          const isArToEn = q.dir === 'ar-en';
+          const isCorrect = quizSession.answered && quizSession.selectedOptionId === q.target.id;
+          const optionBtns = q.options.map(opt => {
+            let cls = 'bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 hover:border-emerald-400';
+            if (quizSession.answered) {
+              if (opt.id === q.target.id) cls = 'bg-emerald-100 dark:bg-emerald-900/60 border-emerald-500 text-emerald-900 dark:text-emerald-100';
+              else if (opt.id === quizSession.selectedOptionId) cls = 'bg-rose-100 dark:bg-rose-900/60 border-rose-500 text-rose-900 dark:text-rose-100';
+              else cls = 'bg-slate-50 dark:bg-slate-800/50 border-slate-200 dark:border-slate-800 text-slate-400';
+            }
+            return `<button type="button" data-opt-id="${opt.id}" ${quizSession.answered ? 'disabled' : ''} class="quiz-opt-btn tap-target w-full px-4 py-3 rounded-xl border text-center transition font-semibold ${cls}">${isArToEn ? `<span class="text-sm wrap-anywhere">${escapeHtml(opt.meaning)}</span>` : `<span class="arabic-text text-xl sm:text-2xl font-bold">${escapeHtml(formatArabicScript(opt.displayArabic, showDiacritics))}</span>`}</button>`;
+          }).join('');
+
+          return `
+            <section class="flex flex-col gap-3">
+              <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3 sm:p-4 shadow-sm flex items-center justify-between gap-2 flex-wrap">
+                <span class="text-xs font-bold text-slate-700 dark:text-slate-200">${escapeHtml(quizSession.scopeLabel)}</span>
+                <span class="text-xs font-semibold text-emerald-700 dark:text-emerald-400">Question ${quizSession.currentIdx + 1} of ${quizSession.questions.length}</span>
+              </div>
+              <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-7 shadow-sm text-center">
+                <p class="text-[11px] font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500">${isArToEn ? 'Arabic → English' : 'English → Arabic'}</p>
+                <div class="my-4">${isArToEn ? `<span class="arabic-text arabic-hero font-bold text-slate-900 dark:text-white">${escapeHtml(formatArabicScript(q.target.displayArabic, showDiacritics))}</span>` : `<span class="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white wrap-anywhere">${escapeHtml(q.target.meaning)}</span>`}</div>
+                <div class="responsive-grid-2 mt-4">${optionBtns}</div>
+                ${quizSession.answered ? `
+                  <div class="mt-4 p-3 rounded-xl border text-xs text-left ${isCorrect ? 'bg-emerald-50 border-emerald-200 text-emerald-900 dark:bg-emerald-950/50 dark:border-emerald-800 dark:text-emerald-200' : 'bg-rose-50 border-rose-200 text-rose-900 dark:bg-rose-950/50 dark:border-rose-800 dark:text-rose-200'}">
+                    <p class="font-bold">${isCorrect ? 'Correct!' : 'Not quite.'}</p>
+                    <p class="mt-0.5 wrap-anywhere"><strong>${escapeHtml(formatArabicScript(q.target.displayArabic, showDiacritics))}</strong> (${escapeHtml(q.target.translit)} · pause: ${escapeHtml(q.target.pausalTranslit)}) — Literal: ${escapeHtml(q.target.literal)} · Root: <strong>${escapeHtml(q.target.root)}</strong></p>
+                  </div>
+                  <button id="nextQuizQBtn" type="button" class="tap-target mt-3 px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold transition">${quizSession.currentIdx + 1 < quizSession.questions.length ? 'Next Question →' : 'See Results'}</button>
+                ` : ''}
+              </div>
+            </section>
+          `;
+        }
+
+        const studiedWords = ALL_WORDS.filter(w => isCardStudied(getCardState(w.id)));
+        return `
+          <section class="flex flex-col gap-3">
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm flex flex-col gap-4">
+              <div>
+                <h2 class="text-base font-bold text-slate-900 dark:text-white">Multiple-Choice Quiz</h2>
+                <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Test your recall in either direction. Quiz results update your familiarity ranks in My Words.</p>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Direction</label>
+                <div class="flex flex-wrap gap-2">
+                  <button data-dir="ar-en" type="button" class="quiz-dir-btn tap-target px-3 py-2 rounded-xl border text-xs font-semibold transition ${quizConfig.direction === 'ar-en' ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700'}">Arabic → English</button>
+                  <button data-dir="en-ar" type="button" class="quiz-dir-btn tap-target px-3 py-2 rounded-xl border text-xs font-semibold transition ${quizConfig.direction === 'en-ar' ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700'}">English → Arabic</button>
+                  <button data-dir="mixed" type="button" class="quiz-dir-btn tap-target px-3 py-2 rounded-xl border text-xs font-semibold transition ${quizConfig.direction === 'mixed' ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700'}">Mixed</button>
+                </div>
+              </div>
+              <div>
+                <label for="quizScopeSelect" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Quiz Scope</label>
+                <select id="quizScopeSelect" class="tap-target w-full sm:w-auto min-w-[240px] px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs sm:text-sm font-semibold text-slate-900 dark:text-white">
+                  <option value="overall" ${quizConfig.scope === 'overall' ? 'selected' : ''}>Overall — Studied Words (${studiedWords.length})</option>
+                  ${DECKS.map(d => `<option value="${d.id}" ${quizConfig.scope === d.id ? 'selected' : ''}>${escapeHtml(d.title)} (${ALL_WORDS.filter(w => w.deckId === d.id).length} words)</option>`).join('')}
+                  <option value="all" ${quizConfig.scope === 'all' ? 'selected' : ''}>All Words in App (${ALL_WORDS.length})</option>
+                </select>
+              </div>
+              ${quizConfig.scope === 'overall' && studiedWords.length === 0 ? `
+                <div class="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800 text-xs text-amber-800 dark:text-amber-200 flex items-center justify-between gap-2 flex-wrap">
+                  <span>You haven't studied any words yet. Review a few cards in Flash Cards first!</span>
+                  <button id="goStudyFromQuizBtn" type="button" class="tap-target px-3 py-1.5 rounded-lg bg-amber-600 text-white font-semibold">Go to Flash Cards</button>
+                </div>
+              ` : `
+                <button id="startQuizBtn" type="button" class="tap-target w-full sm:w-auto self-start px-6 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold shadow-sm transition">Start Quiz</button>
+              `}
+            </div>
+          </section>
+        `;
+      }
+
+      function bindQuizEvents() {
+        document.querySelectorAll('.quiz-dir-btn').forEach(btn => btn.addEventListener('click', () => { quizConfig.direction = btn.dataset.dir; renderApp(); }));
+        const scopeSel = document.getElementById('quizScopeSelect');
+        if (scopeSel) scopeSel.addEventListener('change', (e) => { quizConfig.scope = e.target.value; renderApp(); });
+        const goStudyBtn = document.getElementById('goStudyFromQuizBtn');
+        if (goStudyBtn) goStudyBtn.addEventListener('click', () => switchTab('study'));
+
+        const startBtn = document.getElementById('startQuizBtn');
+        if (startBtn) {
+          startBtn.addEventListener('click', () => {
+            let pool = [], label = '';
+            if (quizConfig.scope === 'overall') { pool = ALL_WORDS.filter(w => isCardStudied(getCardState(w.id))); label = 'Overall (Studied Words)'; }
+            else if (quizConfig.scope === 'all') { pool = ALL_WORDS; label = 'All Words'; }
+            else { const d = DECKS.find(x => x.id === quizConfig.scope); pool = ALL_WORDS.filter(w => w.deckId === quizConfig.scope); label = d ? d.title : 'Deck Quiz'; }
+            if (pool.length) startQuiz(pool, quizConfig.direction, label);
+          });
+        }
+
+        document.querySelectorAll('.quiz-opt-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            if (!quizSession || quizSession.answered) return;
+            const optId = btn.dataset.optId;
+            const q = quizSession.questions[quizSession.currentIdx];
+            quizSession.selectedOptionId = optId;
+            quizSession.answered = true;
+            const card = getCardState(q.target.id);
+            card.lastQuizzedAt = Date.now();
+            if (optId === q.target.id) { quizSession.correctCount += 1; card.quizCorrect = (card.quizCorrect || 0) + 1; card.quizStreak = (card.quizStreak || 0) + 1; }
+            else { quizSession.missedIds.push(q.target.id); card.quizIncorrect = (card.quizIncorrect || 0) + 1; card.quizStreak = 0; }
+            saveState();
+            renderApp();
+          });
+        });
+
+        const nextQBtn = document.getElementById('nextQuizQBtn');
+        if (nextQBtn) nextQBtn.addEventListener('click', () => {
+          if (quizSession.currentIdx + 1 < quizSession.questions.length) { quizSession.currentIdx += 1; quizSession.selectedOptionId = null; quizSession.answered = false; }
+          else quizSession.finished = true;
+          renderApp();
+        });
+
+        const retryBtn = document.getElementById('retryMissedBtn');
+        if (retryBtn) retryBtn.addEventListener('click', () => {
+          const missedWords = quizSession.missedIds.map(id => WORD_MAP[id]).filter(Boolean);
+          if (missedWords.length) startQuiz(missedWords, quizSession.direction, `Retry Missed (${quizSession.scopeLabel})`);
+        });
+
+        const newQuizBtn = document.getElementById('newQuizBtn');
+        if (newQuizBtn) newQuizBtn.addEventListener('click', () => { quizSession = null; renderApp(); });
+      }
+
+      // ---------- ABOUT VIEW ----------
+      function renderAboutView() {
+        return `
+          <section class="flex flex-col gap-3">
+            <article class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm">
+              <h2 class="text-base font-bold text-slate-900 dark:text-white">About Salah Arabic Trainer</h2>
+              <p class="mt-2 text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed wrap-anywhere">
+                <strong>Salah Arabic Trainer</strong> is a self-contained, word-by-word vocabulary and comprehension trainer designed to help worshippers understand the meaning, roots, and recitation forms of the daily prayer (Salah).
+              </p>
+            </article>
+
+            <article class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm">
+              <h3 class="text-sm font-bold text-slate-900 dark:text-white">How It Works</h3>
+              <ul class="mt-2 space-y-2 text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed list-disc pl-5">
+                <li><strong>Decks:</strong> Follows the natural sequence of Salah—from opening <em>Thanāʾ</em>, <em>Taʿāwudh &amp; Tasmiyah</em>, and <em>Al-Fātiḥah</em> to <em>Rukūʿ &amp; Sujūd</em>, <em>Tashahhud</em>, <em>Durood Ibrāhīm</em>, and the closing supplications and <em>Salām</em>—plus the last 10 Surahs (Al-Fīl through An-Nās).</li>
+                <li><strong>Explorer &amp; Automatic Stop Rules:</strong> Mid-phrase words are displayed in their connected <strong>Classic (waṣl)</strong> form, while the final word of a phrase (or any word carrying a stop marker) automatically uses its <strong>Pause (waqf)</strong> form and is subtly underlined in blue. Tapping any word opens a side-by-side comparison along with its Arabic root, morphological parts, and grammar note.</li>
+                <li><strong>Flash Cards (SM-2 Spaced Repetition):</strong> Review due words with ratings (Again, Hard, Good, Easy) that schedule future reviews. Use the <strong>Context</strong> button on any card to see the word highlighted inside its full phrase.</li>
+                <li><strong>My Words &amp; Quiz:</strong> Track familiarity ranks (Unseen, Learning, Familiar, Strong, Mastered) across all ${ALL_WORDS.length} words and test recall in either direction.</li>
+                <li><strong>Local-First Storage &amp; Backups:</strong> All progress stays in your browser (with an automatic <code>window.name</code> and in-memory fallback plus a warning banner if your browser blocks storage, such as inside Safari embeds). You can export and import a JSON backup anytime from the <strong>Decks</strong> tab.</li>
+              </ul>
+            </article>
+
+            <article class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm">
+              <h3 class="text-sm font-bold text-slate-900 dark:text-white">Sources &amp; References</h3>
+              <ul class="mt-2 space-y-2 text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed list-disc pl-5">
+                <li><strong>Qurʾānic Text:</strong> Standard Uthmani/Ḥafṣ recitation for <em>Sūrah Al-Fātiḥah</em> (Q 1:1–7), closing supplication <em>Rabbi jʿalnī muqīma ṣ-ṣalāh...</em> (Q 14:40–41), and Surahs 105–114.</li>
+                <li><strong>Liturgical Formulas:</strong> Widely attested Hanafi/Sunni Salah wordings for <em>Thanāʾ (Subḥānaka)</em>, <em>Taʿāwudh &amp; Tasmiyah</em>, <em>Tasbīḥāt</em> of <em>rukūʿ/sujūd</em>, <em>Tashahhud (At-Taḥiyyāt)</em>, <em>Durood Ibrāhīm</em>, and the closing <em>Salām</em>.</li>
+                <li><strong>Morphology &amp; Lexicon:</strong> Classical Arabic triliteral root analysis, case-ending (<em>iʿrāb</em>) notes, and pausal (<em>waqf</em>) pronunciation conventions compiled for learner clarity.</li>
+                <li><strong>Scheduling Algorithm:</strong> Simplified SM-2 spaced-repetition intervals adapted for self-paced vocabulary review.</li>
+                <li><strong>Typography:</strong> <em>Amiri</em> for Arabic script and <em>Inter</em> for UI text (via Google Fonts), styled with Tailwind CSS.</li>
+              </ul>
+            </article>
+          </section>
+        `;
+      }
+
+      // ============================================================
+      // INIT
+      // ============================================================
+      function init() {
+        document.querySelectorAll('.nav-tab').forEach(btn => btn.addEventListener('click', () => switchTab(btn.dataset.tab)));
+        const themeBtn = document.getElementById('themeToggleBtn');
+        if (themeBtn) themeBtn.addEventListener('click', () => { state.theme = state.theme === 'dark' ? 'light' : 'dark'; saveState(); applyTheme(); });
+        const dismissBtn = document.getElementById('dismissStorageBannerBtn');
+        if (dismissBtn) dismissBtn.addEventListener('click', () => { storageBannerDismissed = true; updateStorageBanner(); });
+        document.addEventListener('keydown', (e) => {
+          if (state.activeTab !== 'study') return;
+          if (e.target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)) return;
+          if (e.key === 'ArrowLeft' && studyIndex > 0) { studyIndex -= 1; studyRevealed = false; studyShowContext = false; renderApp(); }
+          else if (e.key === 'ArrowRight' && studyIndex < studyQueue.length - 1) { studyIndex += 1; studyRevealed = false; studyShowContext = false; renderApp(); }
+        });
+        renderApp();
+      }
+
+      if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+      else init();
+    })();
+  </script>
+</body>
+</html>
